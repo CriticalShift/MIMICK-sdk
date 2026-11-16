@@ -17,7 +17,7 @@ class RunReportServiceStub(object):
     Served by mimickd on its LAN listener only, never through the tunnel, for the
     mimick CLI and the Python SDK inside a runbook container. Every call carries
     x-mimick-run-token metadata equal to the current run's MIMICK_RUN_TOKEN, and
-    one without it gets PERMISSION_DENIED. Added in 0.10.7.
+    one without it gets PERMISSION_DENIED. Added in 0.10.8.
     """
 
     def __init__(self, channel):
@@ -55,7 +55,7 @@ class RunReportServiceServicer(object):
     Served by mimickd on its LAN listener only, never through the tunnel, for the
     mimick CLI and the Python SDK inside a runbook container. Every call carries
     x-mimick-run-token metadata equal to the current run's MIMICK_RUN_TOKEN, and
-    one without it gets PERMISSION_DENIED. Added in 0.10.7.
+    one without it gets PERMISSION_DENIED. Added in 0.10.8.
     """
 
     def UploadFile(self, request_iterator, context):
@@ -70,14 +70,14 @@ class RunReportServiceServicer(object):
     def StartMonitor(self, request, context):
         """Samples a Controller peripheral on an interval, independent of the test's
         own timing, until StopMonitor or the end of the run. Each sample is
-        written as an observation row of the step. Added in 0.10.7.
+        written as an observation row of the step. Added in 0.10.8.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def StopMonitor(self, request, context):
-        """Stops a monitor and returns its series. Added in 0.10.7.
+        """Stops a monitor and returns its series. Added in 0.10.8.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -121,7 +121,7 @@ class RunReportService(object):
     Served by mimickd on its LAN listener only, never through the tunnel, for the
     mimick CLI and the Python SDK inside a runbook container. Every call carries
     x-mimick-run-token metadata equal to the current run's MIMICK_RUN_TOKEN, and
-    one without it gets PERMISSION_DENIED. Added in 0.10.7.
+    one without it gets PERMISSION_DENIED. Added in 0.10.8.
     """
 
     @staticmethod
