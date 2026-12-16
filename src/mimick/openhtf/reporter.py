@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import logging
 import re
-import sys
 import threading
 from types import TracebackType
 from typing import Any, Literal
@@ -25,6 +24,8 @@ import openhtf as htf
 from mimick import run as mrun
 from mimick._events import Sink
 from mimick.openhtf.plan import Walked, walk
+
+_log = logging.getLogger(__name__)
 
 _PHASE_OUTCOMES: dict[str, mrun.Outcome] = {
     "PASS": mrun.PASS,
@@ -128,7 +129,7 @@ class Reporter:
                     self._sync(state.test_record, getattr(state, "running_phase_state", None), final=False)
                 except Exception as err:
                     # A reporting fault must not stop the test.
-                    print(f"mimick: could not report a step: {err}", file=sys.stderr)
+                    _log.warning("mimick: could not report a step: %s", err)
             return self._current_phase
 
     def _watch(self) -> None:
@@ -147,7 +148,7 @@ class Reporter:
                     self._sync(state.test_record, getattr(state, "running_phase_state", None), final=False)
             except Exception as err:
                 # A reporting fault must not stop the test.
-                print(f"mimick: could not report a step: {err}", file=sys.stderr)
+                _log.warning("mimick: could not report a step: %s", err)
             changed.wait(0.5)
 
     def _sync(self, record: Any, running: Any, final: bool) -> None:
@@ -275,13 +276,13 @@ class Reporter:
 
     def _attachment(self, step: mrun.Step, name: str, att: Any) -> None:
         if not self.run.in_runbook:
-            print(f"mimick: attachment {name} not sent: there is no Station outside a runbook", file=sys.stderr)
+            _log.warning("mimick: attachment %s not sent: there is no Station outside a runbook", name)
             return
         try:
             step.attach_bytes(name, att.data, att.mimetype or "")
         except Exception as err:
             # A lost attachment must not stop the test.
-            print(f"mimick: could not attach {name}: {err}", file=sys.stderr)
+            _log.warning("mimick: could not attach %s: %s", name, err)
 
     def _checkpoint(self, cp: Any, record: Any) -> None:
         key = self._walked.checkpoints.get(cp.name, cp.name)

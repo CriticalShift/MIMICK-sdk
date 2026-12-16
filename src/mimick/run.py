@@ -12,9 +12,9 @@ are recorded under it. The rules match the Go CLI's `mimick task` verbs.
 
 from __future__ import annotations
 
+import logging
 import math
 import re
-import sys
 import threading
 import uuid
 from collections.abc import Callable, Iterator
@@ -56,6 +56,8 @@ __all__ = [
     "plan",
     "start",
 ]
+
+_log = logging.getLogger(__name__)
 
 PASS: Final = "pass"
 FAIL: Final = "fail"
@@ -404,7 +406,7 @@ class Step:
                 m.stop()
             except Exception as err:
                 # A monitor that cannot stop must not hide the step.
-                print(f"mimick: could not stop monitor {m.name}: {err}", file=sys.stderr)
+                _log.warning("mimick: could not stop monitor %s: %s", m.name, err)
 
     def _apply_rules(self, ending: _Ending) -> _Ending:
         """Turns a pass into a fail when an observation or a child failed, and
@@ -418,7 +420,7 @@ class Step:
                 why = f"a child step {worst_child}ed"
             if why:
                 ending = replace(ending, result=FAIL, reason=ending.reason or "Passed, but " + why)
-                print(f'mimick: "{self.name}" is recorded as failed: {why}', file=sys.stderr)
+                _log.warning('mimick: "%s" is recorded as failed: %s', self.name, why)
         marginal = ending.result == PASS and (ending.marginal or self._marginal or child_marginal)
         return replace(ending, marginal=marginal)
 
@@ -526,9 +528,9 @@ class Step:
             result = limits.judge(number)
 
         if result == "fail":
-            print(f"mimick: {name}={text} is outside its limits", file=sys.stderr)
+            _log.warning("mimick: %s=%s is outside its limits", name, text)
         elif result == "marginal":
-            print(f"mimick: {name}={text} is outside its marginal limits", file=sys.stderr)
+            _log.warning("mimick: %s=%s is outside its marginal limits", name, text)
         self._count_verdict(name, result)
 
         attrs = {
