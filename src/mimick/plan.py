@@ -10,11 +10,11 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from decimal import Decimal
 from typing import Any
+
+import rfc8785
 
 from mimick._types import MarginalLimits
 
@@ -165,7 +165,10 @@ def _canonicalize(raw: bytes) -> tuple[bytes, dict[str, Any]]:
     if not isinstance(doc, dict):
         raise PlanError("the plan must be a JSON object")
     _check(doc)
-    return _write(doc).encode("utf-8"), doc
+    try:
+        return rfc8785.dumps(doc), doc
+    except rfc8785.CanonicalizationError as e:
+        raise PlanError(f"the plan cannot be canonicalized: {e}") from e
 
 
 def _check(doc: dict[str, Any]) -> None:
@@ -207,74 +210,3 @@ def _check(doc: dict[str, Any]) -> None:
                 raise PlanError(f"node {key!r} is its own ancestor")
             parent = parents[parent]
             steps += 1
-
-
-def _write(v: Any) -> str:
-    if v is None:
-        return "null"
-    if v is True:
-        return "true"
-    if v is False:
-        return "false"
-    if isinstance(v, float):
-        return _number(v)
-    if isinstance(v, str):
-        return _string(v)
-    if isinstance(v, list):
-        return "[" + ",".join(_write(e) for e in v) + "]"
-    if isinstance(v, dict):
-        keys = sorted(v, key=lambda k: k.encode("utf-16-be"))
-        return "{" + ",".join(_string(k) + ":" + _write(v[k]) for k in keys) + "}"
-    raise PlanError(f"cannot write {type(v).__name__} in a plan")
-
-
-def _number(f: float) -> str:
-    """A number as ECMAScript's Number.prototype.toString writes it (RFC 8785 3.2.2.3)."""
-    if math.isnan(f) or math.isinf(f):
-        raise PlanError("a plan number must be finite")
-    if f == 0:
-        return "0"
-    sign = "-" if f < 0 else ""
-    # repr gives the shortest digits that round-trip, as ECMAScript requires.
-    t = Decimal(repr(abs(f))).as_tuple()
-    digits = "".join(str(d) for d in t.digits).rstrip("0") or "0"
-    k = len(digits)
-    # The value is 0.d1..dk times 10^n.
-    assert isinstance(t.exponent, int)  # only an infinity or NaN has another kind
-    n = len(t.digits) + t.exponent
-    if k <= n <= 21:
-        return sign + digits + "0" * (n - k)
-    if 0 < n <= 21:
-        return sign + digits[:n] + "." + digits[n:]
-    if -6 < n <= 0:
-        return sign + "0." + "0" * -n + digits
-    e = n - 1
-    mantissa = digits[0] + ("." + digits[1:] if k > 1 else "")
-    return f"{sign}{mantissa}e{'+' if e > 0 else '-'}{abs(e)}"
-
-
-def _string(s: str) -> str:
-    """A string with only the escapes RFC 8785 3.2.2.2 requires."""
-    out = ['"']
-    for ch in s:
-        o = ord(ch)
-        if ch == '"':
-            out.append('\\"')
-        elif ch == "\\":
-            out.append("\\\\")
-        elif ch == "\b":
-            out.append("\\b")
-        elif ch == "\f":
-            out.append("\\f")
-        elif ch == "\n":
-            out.append("\\n")
-        elif ch == "\r":
-            out.append("\\r")
-        elif ch == "\t":
-            out.append("\\t")
-        elif o < 0x20:
-            out.append(f"\\u{o:04x}")
-        else:
-            out.append(ch)
-    out.append('"')
-    return "".join(out)

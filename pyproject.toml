@@ -17,6 +17,8 @@ dependencies = [
   "grpcio>=1.80",
   "protobuf>=7.34.1",
   "opentelemetry-proto>=1.33",
+  # Writes plans as canonical JSON. Below 1.0, a minor release may break the API.
+  "rfc8785>=0.1.4,<0.2",
 ]
 
 [project.optional-dependencies]

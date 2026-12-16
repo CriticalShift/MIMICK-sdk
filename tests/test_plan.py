@@ -47,7 +47,19 @@ class Numbers(unittest.TestCase):
         }
         for f, want in cases.items():
             with self.subTest(f):
-                self.assertEqual(plan._number(f), want)
+                raw = json.dumps({"nodes": [{"key": "a"}], "x": f}).encode()
+                canonical, _ = plan._canonicalize(raw)
+                self.assertEqual(canonical.decode(), f'{{"nodes":[{{"key":"a"}}],"x":{want}}}')
+
+    def test_out_of_range(self):
+        with self.assertRaises(plan.PlanError):
+            plan._canonicalize(b'{"nodes":[{"key":"a"}],"x":1e999}')
+
+
+class Strings(unittest.TestCase):
+    def test_lone_surrogate(self):
+        with self.assertRaises(plan.PlanError):
+            plan._canonicalize(b'{"nodes":[{"key":"\\ud800"}]}')
 
 
 class Builder(unittest.TestCase):
