@@ -136,17 +136,21 @@ class RelayWriteChannelsResponse(_message.Message):
     def __init__(self, status: _Optional[_Union[_common_pb2.Status, _Mapping]] = ..., states: _Optional[_Iterable[_Union[ChannelState, _Mapping]]] = ...) -> None: ...
 
 class RelayWatchStreamRequest(_message.Message):
-    __slots__ = ("handle",)
+    __slots__ = ("handle", "heartbeats")
     HANDLE_FIELD_NUMBER: _ClassVar[int]
+    HEARTBEATS_FIELD_NUMBER: _ClassVar[int]
     handle: _common_pb2.PeripheralHandle
-    def __init__(self, handle: _Optional[_Union[_common_pb2.PeripheralHandle, _Mapping]] = ...) -> None: ...
+    heartbeats: bool
+    def __init__(self, handle: _Optional[_Union[_common_pb2.PeripheralHandle, _Mapping]] = ..., heartbeats: _Optional[bool] = ...) -> None: ...
 
 class RelayWatchStreamResponse(_message.Message):
-    __slots__ = ("status", "states", "occurred_at")
+    __slots__ = ("status", "states", "occurred_at", "heartbeat")
     STATUS_FIELD_NUMBER: _ClassVar[int]
     STATES_FIELD_NUMBER: _ClassVar[int]
     OCCURRED_AT_FIELD_NUMBER: _ClassVar[int]
+    HEARTBEAT_FIELD_NUMBER: _ClassVar[int]
     status: _common_pb2.Status
     states: _containers.RepeatedCompositeFieldContainer[ChannelState]
     occurred_at: _common_pb2.Timestamp
-    def __init__(self, status: _Optional[_Union[_common_pb2.Status, _Mapping]] = ..., states: _Optional[_Iterable[_Union[ChannelState, _Mapping]]] = ..., occurred_at: _Optional[_Union[_common_pb2.Timestamp, _Mapping]] = ...) -> None: ...
+    heartbeat: bool
+    def __init__(self, status: _Optional[_Union[_common_pb2.Status, _Mapping]] = ..., states: _Optional[_Iterable[_Union[ChannelState, _Mapping]]] = ..., occurred_at: _Optional[_Union[_common_pb2.Timestamp, _Mapping]] = ..., heartbeat: _Optional[bool] = ...) -> None: ...

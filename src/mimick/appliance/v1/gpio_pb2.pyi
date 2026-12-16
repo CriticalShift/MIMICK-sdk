@@ -280,19 +280,21 @@ class PinWatchConfig(_message.Message):
     def __init__(self, pin: _Optional[int] = ..., edge: _Optional[_Union[EdgeType, str]] = ..., debounce_us: _Optional[int] = ...) -> None: ...
 
 class GpioWatchStreamRequest(_message.Message):
-    __slots__ = ("handle", "pins", "poll_interval_us", "max_events")
+    __slots__ = ("handle", "pins", "poll_interval_us", "max_events", "heartbeats")
     HANDLE_FIELD_NUMBER: _ClassVar[int]
     PINS_FIELD_NUMBER: _ClassVar[int]
     POLL_INTERVAL_US_FIELD_NUMBER: _ClassVar[int]
     MAX_EVENTS_FIELD_NUMBER: _ClassVar[int]
+    HEARTBEATS_FIELD_NUMBER: _ClassVar[int]
     handle: _common_pb2.PeripheralHandle
     pins: _containers.RepeatedCompositeFieldContainer[PinWatchConfig]
     poll_interval_us: int
     max_events: int
-    def __init__(self, handle: _Optional[_Union[_common_pb2.PeripheralHandle, _Mapping]] = ..., pins: _Optional[_Iterable[_Union[PinWatchConfig, _Mapping]]] = ..., poll_interval_us: _Optional[int] = ..., max_events: _Optional[int] = ...) -> None: ...
+    heartbeats: bool
+    def __init__(self, handle: _Optional[_Union[_common_pb2.PeripheralHandle, _Mapping]] = ..., pins: _Optional[_Iterable[_Union[PinWatchConfig, _Mapping]]] = ..., poll_interval_us: _Optional[int] = ..., max_events: _Optional[int] = ..., heartbeats: _Optional[bool] = ...) -> None: ...
 
 class GpioPinEvent(_message.Message):
-    __slots__ = ("status", "pin", "level", "edge", "occurred_at", "event_index", "snapshot")
+    __slots__ = ("status", "pin", "level", "edge", "occurred_at", "event_index", "snapshot", "heartbeat")
     STATUS_FIELD_NUMBER: _ClassVar[int]
     PIN_FIELD_NUMBER: _ClassVar[int]
     LEVEL_FIELD_NUMBER: _ClassVar[int]
@@ -300,6 +302,7 @@ class GpioPinEvent(_message.Message):
     OCCURRED_AT_FIELD_NUMBER: _ClassVar[int]
     EVENT_INDEX_FIELD_NUMBER: _ClassVar[int]
     SNAPSHOT_FIELD_NUMBER: _ClassVar[int]
+    HEARTBEAT_FIELD_NUMBER: _ClassVar[int]
     status: _common_pb2.Status
     pin: int
     level: PinLevel
@@ -307,7 +310,8 @@ class GpioPinEvent(_message.Message):
     occurred_at: _common_pb2.Timestamp
     event_index: int
     snapshot: _containers.RepeatedCompositeFieldContainer[PinValue]
-    def __init__(self, status: _Optional[_Union[_common_pb2.Status, _Mapping]] = ..., pin: _Optional[int] = ..., level: _Optional[_Union[PinLevel, str]] = ..., edge: _Optional[_Union[EdgeType, str]] = ..., occurred_at: _Optional[_Union[_common_pb2.Timestamp, _Mapping]] = ..., event_index: _Optional[int] = ..., snapshot: _Optional[_Iterable[_Union[PinValue, _Mapping]]] = ...) -> None: ...
+    heartbeat: bool
+    def __init__(self, status: _Optional[_Union[_common_pb2.Status, _Mapping]] = ..., pin: _Optional[int] = ..., level: _Optional[_Union[PinLevel, str]] = ..., edge: _Optional[_Union[EdgeType, str]] = ..., occurred_at: _Optional[_Union[_common_pb2.Timestamp, _Mapping]] = ..., event_index: _Optional[int] = ..., snapshot: _Optional[_Iterable[_Union[PinValue, _Mapping]]] = ..., heartbeat: _Optional[bool] = ...) -> None: ...
 
 class GpioSyncRequest(_message.Message):
     __slots__ = ("handle", "write_pins", "seq")

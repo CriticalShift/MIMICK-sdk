@@ -25,7 +25,7 @@ class HwiExample(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         FakeHwi.flashes = 0
-        cls.bench = testing.FakeBench(dut={"id": "dut-42"}).__enter__()
+        cls.bench = testing.FakeBench(unit={"id": "unit-42"}).__enter__()
         test = hwi_test.build(FakeHwi)
         records = []
         test.add_output_callbacks(records.append)
@@ -119,7 +119,7 @@ class HwiExample(unittest.TestCase):
         expected = {"PASS": "pass", "FAIL": "fail", "ERROR": "error", "TIMEOUT": "error",
                     "ABORTED": "aborted"}[self.record.outcome.name]
         self.assertEqual(run_stop["mimick.task.result"], expected)
-        self.assertEqual(self.record.dut_id, "dut-42")
+        self.assertEqual(self.record.dut_id, "unit-42")
 
 
 @unittest.skipIf(htf is None, "the openhtf extra is not installed")

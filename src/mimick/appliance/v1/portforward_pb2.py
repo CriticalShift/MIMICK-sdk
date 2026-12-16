@@ -25,7 +25,7 @@ _sym_db = _symbol_database.Default()
 from mimick.appliance.v1 import common_pb2 as mimick_dot_appliance_dot_v1_dot_common__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n%mimick/appliance/v1/portforward.proto\x12\x13mimick.appliance.v1\x1a mimick/appliance/v1/common.proto\"\xdc\x01\n\x14\x46orwardClientMessage\x12\x36\n\x04open\x18\x01 \x01(\x0b\x32 .mimick.appliance.v1.ForwardOpenH\x00R\x04open\x12\x36\n\x04\x64\x61ta\x18\x02 \x01(\x0b\x32 .mimick.appliance.v1.ForwardDataH\x00R\x04\x64\x61ta\x12I\n\x0b\x63lose_write\x18\x03 \x01(\x0b\x32&.mimick.appliance.v1.ForwardCloseWriteH\x00R\ncloseWriteB\t\n\x07payload\"\x9d\x02\n\x14\x46orwardServerMessage\x12<\n\x06opened\x18\x01 \x01(\x0b\x32\".mimick.appliance.v1.ForwardOpenedH\x00R\x06opened\x12\x36\n\x04\x64\x61ta\x18\x02 \x01(\x0b\x32 .mimick.appliance.v1.ForwardDataH\x00R\x04\x64\x61ta\x12I\n\x0b\x63lose_write\x18\x03 \x01(\x0b\x32&.mimick.appliance.v1.ForwardCloseWriteH\x00R\ncloseWrite\x12\x39\n\x05\x65rror\x18\x04 \x01(\x0b\x32!.mimick.appliance.v1.ForwardErrorH\x00R\x05\x65rrorB\t\n\x07payload\"n\n\x0b\x46orwardOpen\x12\x12\n\x04host\x18\x01 \x01(\tR\x04host\x12\x12\n\x04port\x18\x02 \x01(\rR\x04port\x12\x37\n\x03via\x18\x03 \x01(\x0b\x32%.mimick.appliance.v1.PeripheralHandleR\x03via\"\x84\x01\n\rForwardOpened\x12\x33\n\x06status\x18\x01 \x01(\x0b\x32\x1b.mimick.appliance.v1.StatusR\x06status\x12\x1d\n\nlocal_addr\x18\x02 \x01(\tR\tlocalAddr\x12\x1f\n\x0bremote_addr\x18\x03 \x01(\tR\nremoteAddr\"!\n\x0b\x46orwardData\x12\x12\n\x04\x64\x61ta\x18\x01 \x01(\x0cR\x04\x64\x61ta\"\x13\n\x11\x46orwardCloseWrite\"C\n\x0c\x46orwardError\x12\x33\n\x06status\x18\x01 \x01(\x0b\x32\x1b.mimick.appliance.v1.StatusR\x06status2y\n\x12PortForwardService\x12\x63\n\x07\x46orward\x12).mimick.appliance.v1.ForwardClientMessage\x1a).mimick.appliance.v1.ForwardServerMessage(\x01\x30\x01\x42RZPgithub.com/criticalshift/mimick-cloud/common/gen/mimick/appliance/v1;appliancev1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n%mimick/appliance/v1/portforward.proto\x12\x13mimick.appliance.v1\x1a mimick/appliance/v1/common.proto\"\xa3\x02\n\x14\x46orwardClientMessage\x12\x36\n\x04open\x18\x01 \x01(\x0b\x32 .mimick.appliance.v1.ForwardOpenH\x00R\x04open\x12\x36\n\x04\x64\x61ta\x18\x02 \x01(\x0b\x32 .mimick.appliance.v1.ForwardDataH\x00R\x04\x64\x61ta\x12I\n\x0b\x63lose_write\x18\x03 \x01(\x0b\x32&.mimick.appliance.v1.ForwardCloseWriteH\x00R\ncloseWrite\x12\x45\n\tkeepalive\x18\x04 \x01(\x0b\x32%.mimick.appliance.v1.ForwardKeepaliveH\x00R\tkeepaliveB\t\n\x07payload\"\x12\n\x10\x46orwardKeepalive\"\x9d\x02\n\x14\x46orwardServerMessage\x12<\n\x06opened\x18\x01 \x01(\x0b\x32\".mimick.appliance.v1.ForwardOpenedH\x00R\x06opened\x12\x36\n\x04\x64\x61ta\x18\x02 \x01(\x0b\x32 .mimick.appliance.v1.ForwardDataH\x00R\x04\x64\x61ta\x12I\n\x0b\x63lose_write\x18\x03 \x01(\x0b\x32&.mimick.appliance.v1.ForwardCloseWriteH\x00R\ncloseWrite\x12\x39\n\x05\x65rror\x18\x04 \x01(\x0b\x32!.mimick.appliance.v1.ForwardErrorH\x00R\x05\x65rrorB\t\n\x07payload\"n\n\x0b\x46orwardOpen\x12\x12\n\x04host\x18\x01 \x01(\tR\x04host\x12\x12\n\x04port\x18\x02 \x01(\rR\x04port\x12\x37\n\x03via\x18\x03 \x01(\x0b\x32%.mimick.appliance.v1.PeripheralHandleR\x03via\"\x84\x01\n\rForwardOpened\x12\x33\n\x06status\x18\x01 \x01(\x0b\x32\x1b.mimick.appliance.v1.StatusR\x06status\x12\x1d\n\nlocal_addr\x18\x02 \x01(\tR\tlocalAddr\x12\x1f\n\x0bremote_addr\x18\x03 \x01(\tR\nremoteAddr\"!\n\x0b\x46orwardData\x12\x12\n\x04\x64\x61ta\x18\x01 \x01(\x0cR\x04\x64\x61ta\"\x13\n\x11\x46orwardCloseWrite\"C\n\x0c\x46orwardError\x12\x33\n\x06status\x18\x01 \x01(\x0b\x32\x1b.mimick.appliance.v1.StatusR\x06status2y\n\x12PortForwardService\x12\x63\n\x07\x46orward\x12).mimick.appliance.v1.ForwardClientMessage\x1a).mimick.appliance.v1.ForwardServerMessage(\x01\x30\x01\x42RZPgithub.com/criticalshift/mimick-cloud/common/gen/mimick/appliance/v1;appliancev1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -34,19 +34,21 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'ZPgithub.com/criticalshift/mimick-cloud/common/gen/mimick/appliance/v1;appliancev1'
   _globals['_FORWARDCLIENTMESSAGE']._serialized_start=97
-  _globals['_FORWARDCLIENTMESSAGE']._serialized_end=317
-  _globals['_FORWARDSERVERMESSAGE']._serialized_start=320
-  _globals['_FORWARDSERVERMESSAGE']._serialized_end=605
-  _globals['_FORWARDOPEN']._serialized_start=607
-  _globals['_FORWARDOPEN']._serialized_end=717
-  _globals['_FORWARDOPENED']._serialized_start=720
-  _globals['_FORWARDOPENED']._serialized_end=852
-  _globals['_FORWARDDATA']._serialized_start=854
-  _globals['_FORWARDDATA']._serialized_end=887
-  _globals['_FORWARDCLOSEWRITE']._serialized_start=889
-  _globals['_FORWARDCLOSEWRITE']._serialized_end=908
-  _globals['_FORWARDERROR']._serialized_start=910
-  _globals['_FORWARDERROR']._serialized_end=977
-  _globals['_PORTFORWARDSERVICE']._serialized_start=979
-  _globals['_PORTFORWARDSERVICE']._serialized_end=1100
+  _globals['_FORWARDCLIENTMESSAGE']._serialized_end=388
+  _globals['_FORWARDKEEPALIVE']._serialized_start=390
+  _globals['_FORWARDKEEPALIVE']._serialized_end=408
+  _globals['_FORWARDSERVERMESSAGE']._serialized_start=411
+  _globals['_FORWARDSERVERMESSAGE']._serialized_end=696
+  _globals['_FORWARDOPEN']._serialized_start=698
+  _globals['_FORWARDOPEN']._serialized_end=808
+  _globals['_FORWARDOPENED']._serialized_start=811
+  _globals['_FORWARDOPENED']._serialized_end=943
+  _globals['_FORWARDDATA']._serialized_start=945
+  _globals['_FORWARDDATA']._serialized_end=978
+  _globals['_FORWARDCLOSEWRITE']._serialized_start=980
+  _globals['_FORWARDCLOSEWRITE']._serialized_end=999
+  _globals['_FORWARDERROR']._serialized_start=1001
+  _globals['_FORWARDERROR']._serialized_end=1068
+  _globals['_PORTFORWARDSERVICE']._serialized_start=1070
+  _globals['_PORTFORWARDSERVICE']._serialized_end=1191
 # @@protoc_insertion_point(module_scope)

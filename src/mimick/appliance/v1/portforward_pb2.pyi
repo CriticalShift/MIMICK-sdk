@@ -7,14 +7,20 @@ from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 DESCRIPTOR: _descriptor.FileDescriptor
 
 class ForwardClientMessage(_message.Message):
-    __slots__ = ("open", "data", "close_write")
+    __slots__ = ("open", "data", "close_write", "keepalive")
     OPEN_FIELD_NUMBER: _ClassVar[int]
     DATA_FIELD_NUMBER: _ClassVar[int]
     CLOSE_WRITE_FIELD_NUMBER: _ClassVar[int]
+    KEEPALIVE_FIELD_NUMBER: _ClassVar[int]
     open: ForwardOpen
     data: ForwardData
     close_write: ForwardCloseWrite
-    def __init__(self, open: _Optional[_Union[ForwardOpen, _Mapping]] = ..., data: _Optional[_Union[ForwardData, _Mapping]] = ..., close_write: _Optional[_Union[ForwardCloseWrite, _Mapping]] = ...) -> None: ...
+    keepalive: ForwardKeepalive
+    def __init__(self, open: _Optional[_Union[ForwardOpen, _Mapping]] = ..., data: _Optional[_Union[ForwardData, _Mapping]] = ..., close_write: _Optional[_Union[ForwardCloseWrite, _Mapping]] = ..., keepalive: _Optional[_Union[ForwardKeepalive, _Mapping]] = ...) -> None: ...
+
+class ForwardKeepalive(_message.Message):
+    __slots__ = ()
+    def __init__(self) -> None: ...
 
 class ForwardServerMessage(_message.Message):
     __slots__ = ("opened", "data", "close_write", "error")

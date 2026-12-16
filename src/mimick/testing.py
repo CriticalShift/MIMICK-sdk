@@ -160,6 +160,11 @@ class _Peripheral(peripheral_pb2_grpc.PeripheralServiceServicer):
         return peripheral_pb2.CloseResponse()
 
 
+def _unit_environ(unit: dict[str, str]) -> dict[str, str]:
+    """The variables the runner sets for a Unit."""
+    return {"MIMICK_PART" if k == "part" else "MIMICK_UNIT_" + k.upper(): v for k, v in unit.items()}
+
+
 @dataclass
 class FakeBench:
     """A fake collector and a fake mimickd, with the environment a runbook gets."""
@@ -167,7 +172,8 @@ class FakeBench:
     run_id: str = "run-1"
     run_token: str = "token-1"
     session_id: str = "session-1"
-    dut: dict[str, str] = field(default_factory=dict)
+    # The Unit on the Station: id, part, revision, and its field values by name.
+    unit: dict[str, str] = field(default_factory=dict)
     files: dict[str, StoredFile] = field(default_factory=dict)
     gpio_calls: list[GpioCall] = field(default_factory=list)
     pin_levels: dict[int, int] = field(default_factory=dict)
@@ -192,7 +198,7 @@ class FakeBench:
             "MIMICK_RUN_ID": self.run_id,
             "MIMICK_RUN_TOKEN": self.run_token,
             "MIMICK_SESSION_ID": self.session_id,
-            **{"MIMICK_DUT_" + k.upper(): v for k, v in self.dut.items()},
+            **_unit_environ(self.unit),
         }
         _env.reset()
         return self

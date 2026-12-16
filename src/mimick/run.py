@@ -26,7 +26,7 @@ from mimick.plan import Measure, Node, Plan, canonicalize, digest, measure, node
 PASS, FAIL, ERROR, ABORTED, SKIP, INCONCLUSIVE = "pass", "fail", "error", "aborted", "skip", "inconclusive"
 # A node its framework gives no outcome, such as an OpenHTF group.
 NONE = "none"
-ERROR_SOURCES = ("dut", "test", "infrastructure")
+ERROR_SOURCES = ("unit", "test", "infrastructure")
 _CODE = re.compile(r"^[A-Z0-9_]+$")
 
 # Best to worst, for a parent's or the run's worst outcome.
@@ -73,8 +73,9 @@ class Run:
         self._closed = False
 
     @property
-    def dut(self) -> _env.Dut:
-        return self.env.dut
+    def unit(self) -> _env.Unit:
+        """The Unit on the Station when the run started."""
+        return self.env.unit
 
     def __enter__(self) -> Run:
         if self.plan is not None:

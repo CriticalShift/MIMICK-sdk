@@ -51,20 +51,26 @@ class Ping(_message.Message):
     def __init__(self) -> None: ...
 
 class TtyServerMessage(_message.Message):
-    __slots__ = ("opened", "history", "output", "resize", "pong", "error")
+    __slots__ = ("opened", "history", "output", "resize", "pong", "error", "heartbeat")
     OPENED_FIELD_NUMBER: _ClassVar[int]
     HISTORY_FIELD_NUMBER: _ClassVar[int]
     OUTPUT_FIELD_NUMBER: _ClassVar[int]
     RESIZE_FIELD_NUMBER: _ClassVar[int]
     PONG_FIELD_NUMBER: _ClassVar[int]
     ERROR_FIELD_NUMBER: _ClassVar[int]
+    HEARTBEAT_FIELD_NUMBER: _ClassVar[int]
     opened: TtyOpened
     history: TtyHistory
     output: TtyOutput
     resize: TtyNegotiatedResize
     pong: Pong
     error: TtyError
-    def __init__(self, opened: _Optional[_Union[TtyOpened, _Mapping]] = ..., history: _Optional[_Union[TtyHistory, _Mapping]] = ..., output: _Optional[_Union[TtyOutput, _Mapping]] = ..., resize: _Optional[_Union[TtyNegotiatedResize, _Mapping]] = ..., pong: _Optional[_Union[Pong, _Mapping]] = ..., error: _Optional[_Union[TtyError, _Mapping]] = ...) -> None: ...
+    heartbeat: TtyHeartbeat
+    def __init__(self, opened: _Optional[_Union[TtyOpened, _Mapping]] = ..., history: _Optional[_Union[TtyHistory, _Mapping]] = ..., output: _Optional[_Union[TtyOutput, _Mapping]] = ..., resize: _Optional[_Union[TtyNegotiatedResize, _Mapping]] = ..., pong: _Optional[_Union[Pong, _Mapping]] = ..., error: _Optional[_Union[TtyError, _Mapping]] = ..., heartbeat: _Optional[_Union[TtyHeartbeat, _Mapping]] = ...) -> None: ...
+
+class TtyHeartbeat(_message.Message):
+    __slots__ = ()
+    def __init__(self) -> None: ...
 
 class TtyOpened(_message.Message):
     __slots__ = ("handle", "negotiated_size", "fixed_size", "recording")

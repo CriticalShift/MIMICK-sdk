@@ -29,15 +29,17 @@ plan = run.plan(
 with run.start(plan) as r:
     for s in r.retry("flash", tries=3):
         with s:
-            flash(r.dut.serial)
+            flash(r.unit.serial)
             s.attach("flash.log")
     with r.step("power"):
         with r.step("vbat") as s:
             s.observe("vbat", read_vbat())
 ```
 
-- `run.start` reads the run and the DUT from the environment the runner sets,
+- `run.start` reads the run and the Unit from the environment the runner sets,
   and declares the plan. The run page shows planned steps before they run.
+- `r.unit` is the Unit on the Station: its `id`, `part` and `revision`, and each
+  field of its Part by name, such as `r.unit.serial`.
 - `r.step(key)` opens a step inside the open one. It passes unless its body
   sets another outcome (`s.fail()`, `s.skip()`, `s.error()`), an observation in
   it fails, or a child fails. An exception that escapes it records an error.

@@ -15,19 +15,20 @@ import grpc
 
 DEFAULT_COLLECTOR = "http://127.0.0.1:4318"
 
-# The DUT variables the runner sets for itself, so a DUT field with one of these
+# The Unit variables the runner sets for itself, so a field with one of these
 # names cannot shadow them.
-_DUT_RESERVED = {"MIMICK_DUT_ID", "MIMICK_DUT_TYPE", "MIMICK_DUT_REVISION"}
+_UNIT_RESERVED = {"MIMICK_UNIT_ID", "MIMICK_UNIT_REVISION"}
 
 
 @dataclass(frozen=True)
-class Dut:
-    """The DUT the run tests, as the Station records it."""
+class Unit:
+    """The Unit the run tests, as the Station records it."""
 
     id: str = ""
-    type: str = ""
+    # The name of the Unit's Part.
+    part: str = ""
     revision: str = ""
-    # The DUT Type's field values, keyed by lower-case field name.
+    # The Unit's values for its Part's fields, keyed by lower-case field name.
     fields: dict[str, str] = field(default_factory=dict)
 
     def __getattr__(self, name: str) -> str:
@@ -44,7 +45,7 @@ class Env:
     run_id: str = ""
     run_token: str = ""
     session_id: str = ""
-    dut: Dut = field(default_factory=Dut)
+    unit: Unit = field(default_factory=Unit)
 
     @property
     def in_runbook(self) -> bool:
@@ -54,9 +55,9 @@ class Env:
 def from_environ(environ: dict[str, str] | None = None) -> Env:
     env = os.environ if environ is None else environ
     fields = {
-        key[len("MIMICK_DUT_") :].lower(): value
+        key[len("MIMICK_UNIT_") :].lower(): value
         for key, value in env.items()
-        if key.startswith("MIMICK_DUT_") and key not in _DUT_RESERVED
+        if key.startswith("MIMICK_UNIT_") and key not in _UNIT_RESERVED
     }
     return Env(
         endpoint=env.get("MIMICK_ENDPOINT", ""),
@@ -64,10 +65,10 @@ def from_environ(environ: dict[str, str] | None = None) -> Env:
         run_id=env.get("MIMICK_RUN_ID", ""),
         run_token=env.get("MIMICK_RUN_TOKEN", ""),
         session_id=env.get("MIMICK_SESSION_ID", ""),
-        dut=Dut(
-            id=env.get("MIMICK_DUT_ID", ""),
-            type=env.get("MIMICK_DUT_TYPE", ""),
-            revision=env.get("MIMICK_DUT_REVISION", ""),
+        unit=Unit(
+            id=env.get("MIMICK_UNIT_ID", ""),
+            part=env.get("MIMICK_PART", ""),
+            revision=env.get("MIMICK_UNIT_REVISION", ""),
             fields=fields,
         ),
     )

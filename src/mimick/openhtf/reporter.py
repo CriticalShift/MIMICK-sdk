@@ -66,8 +66,8 @@ class Reporter:
 
     def __enter__(self) -> Reporter:
         self.run.__enter__()
-        if self.run.dut.id:
-            self.test.configure(default_dut_id=self.run.dut.id)
+        if self.run.unit.id:
+            self.test.configure(default_dut_id=self.run.unit.id)
         self.test.add_output_callbacks(self._on_record)
         logging.getLogger("openhtf").addHandler(self._handler)
         self._watcher.start()

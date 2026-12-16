@@ -256,20 +256,26 @@ class UartStreamOpen(_message.Message):
     def __init__(self, handle: _Optional[_Union[_common_pb2.PeripheralHandle, _Mapping]] = ..., config: _Optional[_Union[UartConfig, _Mapping]] = ..., lines: _Optional[_Union[UartModemLines, _Mapping]] = ...) -> None: ...
 
 class UartStreamClientMessage(_message.Message):
-    __slots__ = ("open", "data", "set_config", "set_lines", "break_ms", "purge_rx")
+    __slots__ = ("open", "data", "set_config", "set_lines", "break_ms", "purge_rx", "keepalive")
     OPEN_FIELD_NUMBER: _ClassVar[int]
     DATA_FIELD_NUMBER: _ClassVar[int]
     SET_CONFIG_FIELD_NUMBER: _ClassVar[int]
     SET_LINES_FIELD_NUMBER: _ClassVar[int]
     BREAK_MS_FIELD_NUMBER: _ClassVar[int]
     PURGE_RX_FIELD_NUMBER: _ClassVar[int]
+    KEEPALIVE_FIELD_NUMBER: _ClassVar[int]
     open: UartStreamOpen
     data: bytes
     set_config: UartConfig
     set_lines: UartSetModemLinesRequest
     break_ms: int
     purge_rx: bool
-    def __init__(self, open: _Optional[_Union[UartStreamOpen, _Mapping]] = ..., data: _Optional[bytes] = ..., set_config: _Optional[_Union[UartConfig, _Mapping]] = ..., set_lines: _Optional[_Union[UartSetModemLinesRequest, _Mapping]] = ..., break_ms: _Optional[int] = ..., purge_rx: _Optional[bool] = ...) -> None: ...
+    keepalive: UartStreamKeepalive
+    def __init__(self, open: _Optional[_Union[UartStreamOpen, _Mapping]] = ..., data: _Optional[bytes] = ..., set_config: _Optional[_Union[UartConfig, _Mapping]] = ..., set_lines: _Optional[_Union[UartSetModemLinesRequest, _Mapping]] = ..., break_ms: _Optional[int] = ..., purge_rx: _Optional[bool] = ..., keepalive: _Optional[_Union[UartStreamKeepalive, _Mapping]] = ...) -> None: ...
+
+class UartStreamKeepalive(_message.Message):
+    __slots__ = ()
+    def __init__(self) -> None: ...
 
 class UartStreamServerMessage(_message.Message):
     __slots__ = ("data", "config", "modem", "error")

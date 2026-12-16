@@ -1,11 +1,23 @@
 from mimick.appliance.v1 import common_pb2 as _common_pb2
 from mimick.appliance.v1 import tty_pb2 as _tty_pb2
+from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
 from collections.abc import Mapping as _Mapping
 from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 
 DESCRIPTOR: _descriptor.FileDescriptor
+
+class SshCloseReason(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    SSH_CLOSE_REASON_UNSPECIFIED: _ClassVar[SshCloseReason]
+    SSH_CLOSE_REASON_SHELL_EXITED: _ClassVar[SshCloseReason]
+    SSH_CLOSE_REASON_CONNECTION_LOST: _ClassVar[SshCloseReason]
+    SSH_CLOSE_REASON_TIMED_OUT: _ClassVar[SshCloseReason]
+SSH_CLOSE_REASON_UNSPECIFIED: SshCloseReason
+SSH_CLOSE_REASON_SHELL_EXITED: SshCloseReason
+SSH_CLOSE_REASON_CONNECTION_LOST: SshCloseReason
+SSH_CLOSE_REASON_TIMED_OUT: SshCloseReason
 
 class SshSessionHandle(_message.Message):
     __slots__ = ("id",)
@@ -60,20 +72,26 @@ class WatchSshSessionRequest(_message.Message):
     def __init__(self, handle: _Optional[_Union[SshSessionHandle, _Mapping]] = ..., requested_size: _Optional[_Union[_tty_pb2.TerminalSize, _Mapping]] = ...) -> None: ...
 
 class SshServerMessage(_message.Message):
-    __slots__ = ("opened", "history", "output", "resize", "closed", "error")
+    __slots__ = ("opened", "history", "output", "resize", "closed", "error", "heartbeat")
     OPENED_FIELD_NUMBER: _ClassVar[int]
     HISTORY_FIELD_NUMBER: _ClassVar[int]
     OUTPUT_FIELD_NUMBER: _ClassVar[int]
     RESIZE_FIELD_NUMBER: _ClassVar[int]
     CLOSED_FIELD_NUMBER: _ClassVar[int]
     ERROR_FIELD_NUMBER: _ClassVar[int]
+    HEARTBEAT_FIELD_NUMBER: _ClassVar[int]
     opened: SshOpened
     history: SshHistory
     output: SshOutput
     resize: SshNegotiatedResize
     closed: SshClosed
     error: SshError
-    def __init__(self, opened: _Optional[_Union[SshOpened, _Mapping]] = ..., history: _Optional[_Union[SshHistory, _Mapping]] = ..., output: _Optional[_Union[SshOutput, _Mapping]] = ..., resize: _Optional[_Union[SshNegotiatedResize, _Mapping]] = ..., closed: _Optional[_Union[SshClosed, _Mapping]] = ..., error: _Optional[_Union[SshError, _Mapping]] = ...) -> None: ...
+    heartbeat: SshHeartbeat
+    def __init__(self, opened: _Optional[_Union[SshOpened, _Mapping]] = ..., history: _Optional[_Union[SshHistory, _Mapping]] = ..., output: _Optional[_Union[SshOutput, _Mapping]] = ..., resize: _Optional[_Union[SshNegotiatedResize, _Mapping]] = ..., closed: _Optional[_Union[SshClosed, _Mapping]] = ..., error: _Optional[_Union[SshError, _Mapping]] = ..., heartbeat: _Optional[_Union[SshHeartbeat, _Mapping]] = ...) -> None: ...
+
+class SshHeartbeat(_message.Message):
+    __slots__ = ()
+    def __init__(self) -> None: ...
 
 class SshOpened(_message.Message):
     __slots__ = ("handle", "negotiated_size", "target", "username", "host_key_fingerprint")
@@ -112,12 +130,14 @@ class SshNegotiatedResize(_message.Message):
     def __init__(self, size: _Optional[_Union[_tty_pb2.TerminalSize, _Mapping]] = ...) -> None: ...
 
 class SshClosed(_message.Message):
-    __slots__ = ("exit_status", "exit_signal")
+    __slots__ = ("exit_status", "exit_signal", "reason")
     EXIT_STATUS_FIELD_NUMBER: _ClassVar[int]
     EXIT_SIGNAL_FIELD_NUMBER: _ClassVar[int]
+    REASON_FIELD_NUMBER: _ClassVar[int]
     exit_status: int
     exit_signal: str
-    def __init__(self, exit_status: _Optional[int] = ..., exit_signal: _Optional[str] = ...) -> None: ...
+    reason: SshCloseReason
+    def __init__(self, exit_status: _Optional[int] = ..., exit_signal: _Optional[str] = ..., reason: _Optional[_Union[SshCloseReason, str]] = ...) -> None: ...
 
 class SshError(_message.Message):
     __slots__ = ("code", "message")

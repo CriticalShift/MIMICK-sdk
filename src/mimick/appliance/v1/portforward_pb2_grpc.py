@@ -28,7 +28,7 @@ class PortForwardServiceStub(object):
     WHY `via` EXISTS
 
     A plain dial from the controller uses the main routing table, which egresses
-    via the WAN uplink. A DUT network learned through a `dhcp-client` network
+    via the WAN uplink. A Unit network learned through a `dhcp-client` network
     peripheral deliberately parks its routes in a per-interface table (200+) with
     a source-based `ip rule`, so such a target is unreachable by default. Setting
     `via` to that peripheral's interface handle binds the dial's local address to
@@ -88,7 +88,7 @@ class PortForwardServiceServicer(object):
     WHY `via` EXISTS
 
     A plain dial from the controller uses the main routing table, which egresses
-    via the WAN uplink. A DUT network learned through a `dhcp-client` network
+    via the WAN uplink. A Unit network learned through a `dhcp-client` network
     peripheral deliberately parks its routes in a per-interface table (200+) with
     a source-based `ip rule`, so such a target is unreachable by default. Setting
     `via` to that peripheral's interface handle binds the dial's local address to
@@ -172,7 +172,7 @@ class PortForwardService(object):
     WHY `via` EXISTS
 
     A plain dial from the controller uses the main routing table, which egresses
-    via the WAN uplink. A DUT network learned through a `dhcp-client` network
+    via the WAN uplink. A Unit network learned through a `dhcp-client` network
     peripheral deliberately parks its routes in a per-interface table (200+) with
     a source-based `ip rule`, so such a target is unreachable by default. Setting
     `via` to that peripheral's interface handle binds the dial's local address to

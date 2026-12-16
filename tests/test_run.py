@@ -21,7 +21,7 @@ def attrs_of(records, name):
 
 class RunModel(unittest.TestCase):
     def setUp(self):
-        self.bench = testing.FakeBench(dut={"serial": "SN-1"}).__enter__()
+        self.bench = testing.FakeBench(unit={"serial": "SN-1"}).__enter__()
         self.addCleanup(self.bench.__exit__, None, None, None)
 
     def start(self, p=PLAN):
@@ -32,7 +32,7 @@ class RunModel(unittest.TestCase):
 
     def test_plan_nesting_and_verdicts(self):
         with self.start() as r:
-            self.assertEqual(r.dut.serial, "SN-1")
+            self.assertEqual(r.unit.serial, "SN-1")
             with r.step("flash"):
                 pass
             with r.step("power") as power:
@@ -108,12 +108,12 @@ class RunModel(unittest.TestCase):
     def test_explicit_outcomes_codes_and_source(self):
         with self.start() as r:
             with r.step("flash") as s:
-                s.fail("CRC mismatch", source="dut", codes=("CRC_BAD",))
+                s.fail("CRC mismatch", source="unit", codes=("CRC_BAD",))
         recs = self.records()
         coded = [r.attrs for r in recs if r.attrs.get("mimick.code") == "CRC_BAD"]
         self.assertEqual(len(coded), 1)
         stop = attrs_of(recs, "mimick.task.stop")[0]
-        self.assertEqual(stop["mimick.task.error_source"], "dut")
+        self.assertEqual(stop["mimick.task.error_source"], "unit")
         self.assertEqual(stop["mimick.task.reason"], "CRC mismatch")
         with self.assertRaises(ValueError):
             run.Step.fail(r.step("x"), source="gremlins")
