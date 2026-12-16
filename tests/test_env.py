@@ -27,5 +27,18 @@ class UnitFromEnviron(unittest.TestCase):
             self.assertEqual(_env.from_environ(bench.environ).unit, UNIT)
 
 
+class Channel(unittest.TestCase):
+    def setUp(self):
+        _env.reset()
+        self.addCleanup(_env.reset)
+
+    def test_is_shared_within_a_run_and_not_between_runs(self):
+        first = _env.Env(endpoint="127.0.0.1:1", run_id="1", run_token="one")
+        second = _env.Env(endpoint="127.0.0.1:1", run_id="2", run_token="two")
+        channel = _env.channel(first)
+        self.assertIs(_env.channel(first), channel)
+        self.assertIsNot(_env.channel(second), channel)
+
+
 if __name__ == "__main__":
     unittest.main()

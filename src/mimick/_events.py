@@ -11,6 +11,7 @@ as on a developer's machine, each record is printed instead.
 from __future__ import annotations
 
 import atexit
+import logging
 import socket
 import sys
 import threading
@@ -20,6 +21,7 @@ import urllib.parse
 import urllib.request
 import uuid
 from dataclasses import dataclass, field
+from http.client import HTTPException
 from typing import Protocol
 
 from opentelemetry.proto.collector.logs.v1 import logs_service_pb2
@@ -29,6 +31,8 @@ from opentelemetry.proto.resource.v1 import resource_pb2
 
 from mimick import _attrs
 from mimick._types import Level
+
+_log = logging.getLogger(__name__)
 
 # The scope and service the Cloud expects run events under, whoever writes them.
 SCOPE = "mimickd/task"
@@ -46,6 +50,15 @@ SEVERITY: dict[Level, tuple[logs_pb2.SeverityNumber.ValueType, str]] = {
 _FLUSH_INTERVAL = 0.2
 _DIAL_TIMEOUT = 0.4
 _POST_TIMEOUT = 10.0
+# The wait before a failed batch is sent again, doubling from the first to the second.
+_RETRY_MIN = 0.5
+_RETRY_MAX = 5.0
+# The statuses OTLP/HTTP says to retry. Any other error refuses the batch for good.
+_RETRYABLE = {429, 502, 503, 504}
+# Keeps a request after an outage within what a collector accepts.
+_MAX_BATCH = 512
+# How many records may wait before monitor samples are dropped.
+_MAX_PENDING = 10_000
 
 
 @dataclass
@@ -162,51 +175,72 @@ def record(e: Event, session_id: str) -> logs_pb2.LogRecord:
 class _OTLPSink:
     """Batches records and posts them on a background thread.
 
-    Records are sent in the order they were numbered. Org and Controller
-    identity are left off the resource: the collector stamps its own.
+    Records are sent in the order they were numbered, and stay queued until the
+    collector accepts them or refuses them for good. A resend is safe: the Cloud
+    applies a numbered record once. Org and Controller identity are left off the
+    resource: the collector stamps its own.
     """
 
     def __init__(self, collector: str) -> None:
         self._url = collector.rstrip("/").removesuffix("/v1/logs") + "/v1/logs"
+        # Includes the batch being sent, which leaves once it is dealt with.
         self._pending: list[logs_pb2.LogRecord] = []
         self._cond = threading.Condition()
-        self._sending = False
+        # Set by flush(), to send now rather than when the current wait is over.
+        self._hurry = False
+        self._dropping = False
         self._thread = threading.Thread(target=self._run, name="mimick-events", daemon=True)
         self._thread.start()
         atexit.register(self.flush, _POST_TIMEOUT)
 
     def put(self, e: Event, session_id: str) -> None:
         with self._cond:
-            self._pending.append(record(e, session_id))
-            self._cond.notify_all()
+            # Only samples may be dropped: the Cloud waits for every numbered record.
+            drop = len(self._pending) >= _MAX_PENDING and _attrs.EVENT_ID not in e.attrs
+            warn = drop and not self._dropping
+            self._dropping = drop or (self._dropping and len(self._pending) >= _MAX_PENDING)
+            if not drop:
+                self._pending.append(record(e, session_id))
+                self._cond.notify_all()
+        if warn:
+            _log.warning("mimick: too many run events are waiting to be sent: dropping monitor samples")
 
     def flush(self, timeout: float) -> None:
-        deadline = time.monotonic() + timeout
         with self._cond:
-            self._cond.notify_all()
-            while self._pending or self._sending:
-                left = deadline - time.monotonic()
-                if left <= 0:
-                    print(f"mimick: {len(self._pending)} run events were not sent", file=sys.stderr)
-                    return
-                self._cond.wait(left)
+            if self._pending:
+                self._hurry = True
+                self._cond.notify_all()
+            self._cond.wait_for(lambda: not self._pending, timeout)
+            unsent = len(self._pending)
+        if unsent:
+            _log.warning("mimick: %d run events were not sent", unsent)
 
     def _run(self) -> None:
+        delay, failures = _FLUSH_INTERVAL, 0
         while True:
             with self._cond:
-                while not self._pending:
-                    self._cond.wait()
-                self._cond.wait(_FLUSH_INTERVAL)
-                batch, self._pending = self._pending, []
-                self._sending = True
-            try:
-                self._post(batch)
-            finally:
-                with self._cond:
-                    self._sending = False
-                    self._cond.notify_all()
+                self._cond.wait_for(lambda: self._pending)
+                self._cond.wait_for(lambda: self._hurry, delay)
+                self._hurry = False
+                batch = self._pending[:_MAX_BATCH]
+            err, retry = self._post(batch)
+            if err is not None and retry:
+                if failures == 0:
+                    _log.warning("mimick: could not send run events to the collector, will retry: %s", err)
+                delay = min(_RETRY_MIN * 2**failures, _RETRY_MAX)
+                # Capped, so a long outage does not grow the power without end.
+                failures = min(failures + 1, 10)
+                continue
+            if err is not None:
+                _log.warning("mimick: the collector refused %d run events: %s", len(batch), err)
+            failures = 0
+            with self._cond:
+                del self._pending[: len(batch)]
+                delay = 0.0 if self._pending else _FLUSH_INTERVAL
+                self._cond.notify_all()
 
-    def _post(self, batch: list[logs_pb2.LogRecord]) -> None:
+    def _post(self, batch: list[logs_pb2.LogRecord]) -> tuple[Exception | None, bool]:
+        """Sends batch. Returns what went wrong, and whether to send it again."""
         req = logs_service_pb2.ExportLogsServiceRequest(
             resource_logs=[
                 logs_pb2.ResourceLogs(
@@ -232,5 +266,9 @@ class _OTLPSink:
         try:
             with urllib.request.urlopen(http, timeout=_POST_TIMEOUT) as resp:
                 resp.read()
-        except (urllib.error.URLError, OSError) as err:
-            print(f"mimick: could not send {len(batch)} run events to the collector: {err}", file=sys.stderr)
+        except urllib.error.HTTPError as err:
+            err.close()
+            return err, err.code in _RETRYABLE
+        except (OSError, HTTPException) as err:
+            return err, True
+        return None, False

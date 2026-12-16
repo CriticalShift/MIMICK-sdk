@@ -76,7 +76,8 @@ def from_environ(environ: dict[str, str] | None = None) -> Env:
 
 _lock = threading.Lock()
 _channel: grpc.Channel | None = None
-_channel_target = ""
+# The endpoint and run token the channel was made for.
+_channel_key = ("", "")
 _active: Env | None = None
 
 
@@ -94,24 +95,25 @@ def channel(env: Env | None = None) -> grpc.Channel:
     """
     from mimick import _correlation
 
-    global _channel, _channel_target
+    global _channel, _channel_key
     env = env or _active or from_environ()
     if not env.endpoint:
         raise RuntimeError("MIMICK_ENDPOINT is not set: peripherals are reachable only inside a runbook")
+    key = (env.endpoint, env.run_token)
     with _lock:
-        if _channel is None or _channel_target != env.endpoint:
+        if _channel is None or _channel_key != key:
             if _channel is not None:
                 _channel.close()
             raw = grpc.insecure_channel(env.endpoint)
             _channel = grpc.intercept_channel(raw, _correlation.Interceptor(env.run_token))
-            _channel_target = env.endpoint
+            _channel_key = key
         return _channel
 
 
 def reset() -> None:
     """Closes the shared channel, so the next call reads the environment again."""
-    global _channel, _channel_target, _active
+    global _channel, _channel_key, _active
     with _lock:
         if _channel is not None:
             _channel.close()
-        _channel, _channel_target, _active = None, "", None
+        _channel, _channel_key, _active = None, ("", ""), None
