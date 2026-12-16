@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hwi-v2-test"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+  "mimick-sdk[openhtf] @ https://github.com/CriticalShift/MIMICK-sdk/archive/refs/tags/v0.10.7.tar.gz",
+]
+
+[tool.setuptools]
+py-modules = ["hwi_plug", "hwi_test"]

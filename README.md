@@ -78,6 +78,25 @@ names, such as `HWI v2/main/flash`, so it stays the same from run to run: name
 every branch and checkpoint. `examples/hwi_v2` is a complete runbook for the
 HWI v2 board, and runs off the bench with `python hwi_test.py --fake`.
 
+The example needs no image of its own. Its manifest, `hwi-v2.yaml`, runs the
+test in `python:3.13-slim` and bundles `dist`, where pip installs the test beside
+its dependencies, so a run installs nothing:
+
+```bash
+cd examples/hwi_v2
+python3.13 -m pip install --upgrade --no-compile --target dist .
+mimick runbook run hwi-v2.yaml        # try it on a Station
+mimick runbook push hwi-v2.yaml       # publish it
+```
+
+`dist` holds compiled packages, so install it on x86-64 Linux with the image's
+Python version. From any other machine, `uv` can install for the image instead:
+
+```bash
+uv pip install --reinstall --target dist --python-version 3.13 \
+    --python-platform x86_64-manylinux_2_28 .
+```
+
 ## Report another test framework
 
 An adapter for a framework such as pytest uses the same `run` module.

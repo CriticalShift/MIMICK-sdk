@@ -1,0 +1,41 @@
+# The Runbook manifest of the HWI v2 test. Install the test and its
+# dependencies into dist first, then run or push it:
+#
+#   python3.13 -m pip install --upgrade --no-compile --target dist .
+#   mimick runbook run hwi-v2.yaml      # a development run on a Station
+#   mimick runbook push hwi-v2.yaml
+name: HWI v2 board test
+description: Powers, identifies, flashes and boots an HWI v2 under OpenHTF.
+labels: [openhtf, hwi-v2]
+
+# dist holds compiled packages, so install it with this image's Python version.
+container:
+  image: python:3.13-slim
+
+inputs:
+  HWI_POWER_RELAY:
+    name: Power relay
+    description: Relay peripheral that powers the board
+    type: string
+    default: relay0
+  HWI_POWER_CHANNEL:
+    name: Power relay channel
+    type: integer
+    default: 1
+  HWI_CONSOLE:
+    name: Console UART
+    description: UART peripheral on the board's console
+    type: string
+    default: uart0
+
+# Paths are relative to the repository root, which is where the command starts.
+files:
+  - examples/hwi_v2/dist
+
+diagnoses:
+  SLOW_BOOT:
+    description: The board took over two seconds to boot.
+    remedy: Read console.log on the boot step to see where the time went.
+
+# exec makes Python the main process, so stopping the run signals the test.
+command: exec python examples/hwi_v2/dist/hwi_test.py

@@ -1,6 +1,6 @@
 """An OpenHTF test of the HWI v2 board, reported to MIMICK.
 
-Run it on a Station as a runbook (see Dockerfile and runbook.sh), or off the
+Run it on a Station as a Runbook (see hwi-v2.yaml), or off the
 bench with the fake board:
 
     python hwi_test.py --fake

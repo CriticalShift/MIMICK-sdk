@@ -1,0 +1,7 @@
+# The installed test and its dependencies, which hwi-v2.yaml bundles.
+/dist/
+
+# What pip leaves behind when it builds the test.
+/build/
+/*.egg-info/
+__pycache__/
