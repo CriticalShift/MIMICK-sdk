@@ -10,10 +10,11 @@ from __future__ import annotations
 import codecs
 import mimetypes
 import os
+import tempfile
 from collections.abc import Iterator
 from typing import TYPE_CHECKING
 
-from mimick import env as _env, events
+from mimick import _attrs, _env, _events
 from mimick.appliance.v1 import run_report_pb2, run_report_pb2_grpc
 
 if TYPE_CHECKING:
@@ -29,7 +30,8 @@ def _chunks(path: str, name: str, media_type: str) -> Iterator[run_report_pb2.Fi
             data = f.read(CHUNK)
             if first or data:
                 yield run_report_pb2.FileChunk(
-                    name=name if first else "", media_type=media_type if first else "", data=data)
+                    name=name if first else "", media_type=media_type if first else "", data=data
+                )
                 first = False
             if not data:
                 return
@@ -52,8 +54,6 @@ def media_type_of(path: str, name: str) -> str:
 
 def attach_bytes(run: Run, task_id: str, name: str, data: bytes, media_type: str = "") -> str:
     """Uploads data held in memory under name, and writes the attach record."""
-    import tempfile
-
     with tempfile.NamedTemporaryFile(prefix="mimick-attach-") as f:
         f.write(data)
         f.flush()
@@ -64,14 +64,19 @@ def attach(run: Run, task_id: str, path: str, name: str = "", media_type: str = 
     """Uploads path and writes the attach record. Returns the file id."""
     name = name or os.path.basename(path)
     media_type = media_type or media_type_of(path, name)
-    stub = run_report_pb2_grpc.RunReportServiceStub(_env.channel(run.env))
+    stub = run_report_pb2_grpc.RunReportServiceStub(_env.channel(run._env))
     resp = stub.UploadFile(_chunks(path, name, media_type))
-    run.emitter.emit(events.Event(
-        events.ATTACH, f"Attached {name}", task_id=task_id,
-        attrs={
-            "mimick.file.id": resp.file_id,
-            "mimick.file.name": name,
-            "mimick.file.size": str(resp.size),
-            "mimick.file.media_type": media_type,
-        }))
-    return resp.file_id
+    run._emitter.emit(
+        _events.Event(
+            _attrs.EVENT_TASK_ATTACH,
+            f"Attached {name}",
+            task_id=task_id,
+            attrs={
+                _attrs.FILE_ID: resp.file_id,
+                _attrs.FILE_NAME: name,
+                _attrs.FILE_SIZE: str(resp.size),
+                _attrs.FILE_MEDIA_TYPE: media_type,
+            },
+        )
+    )
+    return str(resp.file_id)

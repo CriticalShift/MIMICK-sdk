@@ -11,9 +11,12 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from decimal import Decimal
+from collections.abc import Iterable
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Any
+
+from mimick._types import MarginalLimits
 
 
 @dataclass
@@ -25,9 +28,9 @@ class Measure:
     lower: float | None = None
     upper: float | None = None
     # (lower, upper) inside which a passing value is not marginal.
-    marginal: tuple[float | None, float | None] | None = None
+    marginal: MarginalLimits | None = None
 
-    def document(self) -> dict[str, Any]:
+    def _document(self) -> dict[str, Any]:
         doc: dict[str, Any] = {"name": self.name}
         if self.unit:
             doc["unit"] = self.unit
@@ -46,6 +49,8 @@ class Measure:
 
 @dataclass
 class Node:
+    """A step the run may execute."""
+
     key: str
     kind: str = ""
     name: str = ""
@@ -53,19 +58,32 @@ class Node:
     observations: list[Measure] = field(default_factory=list)
 
 
-def node(key: str, kind: str = "", name: str = "", children=(), observations=()) -> Node:
+def node(
+    key: str, kind: str = "", name: str = "", children: Iterable[Node] = (), observations: Iterable[Measure] = ()
+) -> Node:
+    """A step the run may execute, with the steps inside it and what they observe."""
     return Node(key, kind, name, list(children), list(observations))
 
 
-def measure(name: str, unit: str = "", lower=None, upper=None, marginal=None) -> Measure:
+def measure(
+    name: str,
+    unit: str = "",
+    lower: float | None = None,
+    upper: float | None = None,
+    marginal: MarginalLimits | None = None,
+) -> Measure:
+    """An observation a node declares. Limits are inclusive; marginal is the
+    (lower, upper) inside which a passing value is not marginal."""
     return Measure(name, unit, lower, upper, marginal)
 
 
 @dataclass
 class Plan:
+    """The tree of steps a run may execute."""
+
     nodes: list[Node]
 
-    def flat(self) -> list[tuple[Node, str]]:
+    def _flat(self) -> list[tuple[Node, str]]:
         """Every node with its parent's key, parents first."""
         out: list[tuple[Node, str]] = []
 
@@ -78,12 +96,12 @@ class Plan:
             walk(n, "")
         return out
 
-    def find(self, key: str) -> Node | None:
-        return next((n for n, _ in self.flat() if n.key == key), None)
+    def _find(self, key: str) -> Node | None:
+        return next((n for n, _ in self._flat() if n.key == key), None)
 
-    def document(self) -> dict[str, Any]:
+    def _document(self) -> dict[str, Any]:
         nodes = []
-        for n, parent in self.flat():
+        for n, parent in self._flat():
             doc: dict[str, Any] = {"key": n.key}
             if parent:
                 doc["parent"] = parent
@@ -92,28 +110,29 @@ class Plan:
             if n.name:
                 doc["name"] = n.name
             if n.observations:
-                doc["observations"] = [o.document() for o in n.observations]
+                doc["observations"] = [o._document() for o in n.observations]
             nodes.append(doc)
         return {"nodes": nodes}
 
-    def canonical(self) -> bytes:
-        canonical, _ = canonicalize(json.dumps(self.document()).encode())
+    def _canonical(self) -> bytes:
+        canonical, _ = _canonicalize(json.dumps(self._document()).encode())
         return canonical
 
 
 def plan(*nodes: Node) -> Plan:
+    """A plan of these top-level nodes, for run.start()."""
     return Plan(list(nodes))
 
 
-def digest(canonical: bytes) -> str:
+def _digest(canonical: bytes) -> str:
     return hashlib.sha256(canonical).hexdigest()
 
 
 class PlanError(ValueError):
-    pass
+    """The plan is not one MIMICK accepts."""
 
 
-def canonicalize(raw: bytes) -> tuple[bytes, dict[str, Any]]:
+def _canonicalize(raw: bytes) -> tuple[bytes, dict[str, Any]]:
     """Checks a plan document and returns its canonical bytes and the document.
 
     The rules match MIMICK-Cloud's runplan.Canonicalize: an object with a
@@ -221,6 +240,7 @@ def _number(f: float) -> str:
     digits = "".join(str(d) for d in t.digits).rstrip("0") or "0"
     k = len(digits)
     # The value is 0.d1..dk times 10^n.
+    assert isinstance(t.exponent, int)  # only an infinity or NaN has another kind
     n = len(t.digits) + t.exponent
     if k <= n <= 21:
         return sign + digits + "0" * (n - k)

@@ -13,7 +13,9 @@ A test may also build any stub in mimick.appliance.v1 on `channel()` itself.
 
 from __future__ import annotations
 
-from mimick import env as _env
+import grpc
+
+from mimick import _env
 from mimick.appliance.v1 import (
     chardev_pb2_grpc,
     common_pb2,
@@ -28,7 +30,8 @@ from mimick.appliance.v1 import (
 )
 
 
-def channel():
+def channel() -> grpc.Channel:
+    """The shared channel to the Station, for a stub that has no function here."""
     return _env.channel()
 
 
@@ -47,33 +50,41 @@ def handle(location: str) -> common_pb2.PeripheralHandle:
     return _handles[key]
 
 
-def peripheral():
+def peripheral() -> peripheral_pb2_grpc.PeripheralServiceStub:
+    """Lists, opens and closes peripherals."""
     return peripheral_pb2_grpc.PeripheralServiceStub(channel())
 
 
-def gpio():
+def gpio() -> gpio_pb2_grpc.GpioServiceStub:
+    """GPIO pins."""
     return gpio_pb2_grpc.GpioServiceStub(channel())
 
 
-def uart():
+def uart() -> uart_pb2_grpc.UartServiceStub:
+    """UARTs."""
     return uart_pb2_grpc.UartServiceStub(channel())
 
 
-def relay():
+def relay() -> relay_pb2_grpc.RelayServiceStub:
+    """Relay channels."""
     return relay_pb2_grpc.RelayServiceStub(channel())
 
 
-def spi():
+def spi() -> spi_pb2_grpc.SpiServiceStub:
+    """SPI buses."""
     return spi_pb2_grpc.SpiServiceStub(channel())
 
 
-def stepper():
+def stepper() -> stepper_pb2_grpc.StepperServiceStub:
+    """Stepper motors."""
     return stepper_pb2_grpc.StepperServiceStub(channel())
 
 
-def tty():
+def tty() -> tty_pb2_grpc.TtyServiceStub:
+    """Terminals."""
     return tty_pb2_grpc.TtyServiceStub(channel())
 
 
-def chardev():
+def chardev() -> chardev_pb2_grpc.ChardevServiceStub:
+    """Character devices."""
     return chardev_pb2_grpc.ChardevServiceStub(channel())

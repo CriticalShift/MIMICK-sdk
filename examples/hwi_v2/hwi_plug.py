@@ -49,16 +49,25 @@ class HwiBoard(Board):
         self._console = peripherals.handle(os.environ.get("HWI_CONSOLE", "uart0"))
 
     def _exec(self, command: str, expect: str = r"\n> ", timeout_ms: int = 5000) -> str:
-        resp = peripherals.uart().Exec(uart_pb2.UartExecRequest(
-            handle=self._console, command=command.encode(), append_terminator=True,
-            expect_pattern=expect, timeout_ms=timeout_ms))
+        resp = peripherals.uart().Exec(
+            uart_pb2.UartExecRequest(
+                handle=self._console,
+                command=command.encode(),
+                append_terminator=True,
+                expect_pattern=expect,
+                timeout_ms=timeout_ms,
+            )
+        )
         if not resp.matched:
             raise TimeoutError(f"the console did not answer {command!r}")
         return resp.output.decode(errors="replace")
 
     def power(self, on: bool) -> None:
-        peripherals.relay().WriteChannel(relay_pb2.RelayWriteChannelRequest(
-            handle=self._relay, state=relay_pb2.ChannelState(number=self._channel, enabled=on)))
+        peripherals.relay().WriteChannel(
+            relay_pb2.RelayWriteChannelRequest(
+                handle=self._relay, state=relay_pb2.ChannelState(number=self._channel, enabled=on)
+            )
+        )
 
     def version(self) -> str:
         return self._exec("version").split()[0]

@@ -11,11 +11,10 @@ from __future__ import annotations
 import sys
 
 import openhtf as htf
+from hwi_plug import Board, FakeHwi, HwiBoard
 from openhtf.util import units
 
 from mimick import openhtf as mimick_htf
-
-from hwi_plug import Board, FakeHwi, HwiBoard
 
 
 class Diag(htf.DiagResultEnum):
@@ -49,14 +48,19 @@ def build(board: type[Board]) -> htf.Test:
     def identify(test, board):
         test.measurements.fw_version = board.version()
 
-    @htf.measures(htf.Measurement("vbat").in_range(3.6, 4.3, marginal_minimum=3.7, marginal_maximum=4.2)
-                  .with_units(units.VOLT))
+    @htf.measures(
+        htf.Measurement("vbat").in_range(3.6, 4.3, marginal_minimum=3.7, marginal_maximum=4.2).with_units(units.VOLT)
+    )
     @htf.plug(board=board)
     def vbat(test, board):
         test.measurements.vbat = board.rail_volts("vbat")
 
-    @htf.measures(htf.Measurement("rail_3v3").with_dimensions(units.MILLIAMPERE)
-                  .with_validator(rail_in_tolerance).with_units(units.VOLT))
+    @htf.measures(
+        htf.Measurement("rail_3v3")
+        .with_dimensions(units.MILLIAMPERE)
+        .with_validator(rail_in_tolerance)
+        .with_units(units.VOLT)
+    )
     @htf.plug(board=board)
     def load_line(test, board):
         for load in (0, 100, 500):
@@ -93,10 +97,8 @@ def build(board: type[Board]) -> htf.Test:
                 flash,
                 htf.PhaseFailureCheckpoint.all_previous("Rails and flash ok"),
                 boot,
-                htf.BranchSequence(htf.DiagnosisCondition.on_all(Diag.SLOW_BOOT), slow_boot_detail,
-                                   name="Slow boot"),
-                htf.BranchSequence(htf.DiagnosisCondition.on_all(Diag.NO_LOGIN), recover_login,
-                                   name="No login"),
+                htf.BranchSequence(htf.DiagnosisCondition.on_all(Diag.SLOW_BOOT), slow_boot_detail, name="Slow boot"),
+                htf.BranchSequence(htf.DiagnosisCondition.on_all(Diag.NO_LOGIN), recover_login, name="No login"),
             ],
             teardown=[power_off],
             name="HWI v2",

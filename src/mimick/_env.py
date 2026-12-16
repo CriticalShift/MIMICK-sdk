@@ -92,7 +92,7 @@ def channel(env: Env | None = None) -> grpc.Channel:
     It carries the step-correlation interceptor, so a call made inside a step
     is recorded under that step.
     """
-    from mimick import correlation
+    from mimick import _correlation
 
     global _channel, _channel_target
     env = env or _active or from_environ()
@@ -103,7 +103,7 @@ def channel(env: Env | None = None) -> grpc.Channel:
             if _channel is not None:
                 _channel.close()
             raw = grpc.insecure_channel(env.endpoint)
-            _channel = grpc.intercept_channel(raw, correlation.Interceptor(env.run_token))
+            _channel = grpc.intercept_channel(raw, _correlation.Interceptor(env.run_token))
             _channel_target = env.endpoint
         return _channel
 

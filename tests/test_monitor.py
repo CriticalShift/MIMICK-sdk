@@ -35,7 +35,7 @@ class Monitors(unittest.TestCase):
         self.assertEqual(series[0]["mimick.observation.series.rows"], str(m.series.count))
         self.assertEqual(series[0]["mimick.observation.verdict"], "fail")
         self.assertIn("mimick.observation.series.from", series[0])
-        stop = [a for a in self.bench.collector.records if a.event_name == "mimick.task.stop"][0]
+        stop = next(a for a in self.bench.collector.records if a.event_name == "mimick.task.stop")
         self.assertEqual(stop.attrs["mimick.task.result"], "fail")
 
     def test_closing_the_step_stops_its_monitors(self):
@@ -54,16 +54,18 @@ class Monitors(unittest.TestCase):
         self.bench.monitor_verdict = "marginal"
         with self.start() as r:
             with r.step("boot") as s:
-                with s.monitor("vbat", every=0.1, unit="V", upper=4.3, software=("meter.software0", r"([0-9.]+) V")) as m:
+                with s.monitor(
+                    "vbat", every=0.1, unit="V", upper=4.3, software=("meter.software0", r"([0-9.]+) V")
+                ) as m:
                     pass
         req = self.bench.monitors["monitor-1"]
         self.assertEqual((req.name, req.node_run_id, req.every_ms, req.upper), ("vbat", s.id, 100, 4.3))
         self.assertEqual((req.software_read.location, req.software_read.pattern), ("meter.software0", "([0-9.]+) V"))
         self.assertEqual(self.bench.stopped, ["monitor-1"])
         self.assertEqual((m.series.count, m.series.min, m.series.max), (3, 1.0, 3.0))
-        series = [a for a in observes(self.bench.collector.records) if "mimick.observation.series.rows" in a][0]
+        series = next(a for a in observes(self.bench.collector.records) if "mimick.observation.series.rows" in a)
         self.assertEqual(series["mimick.observation.verdict"], "marginal")
-        stop = [a for a in self.bench.collector.records if a.event_name == "mimick.task.stop"][0]
+        stop = next(a for a in self.bench.collector.records if a.event_name == "mimick.task.stop")
         self.assertEqual((stop.attrs["mimick.task.result"], stop.attrs["mimick.task.marginal"]), ("pass", "true"))
 
     def test_a_monitor_needs_one_source(self):

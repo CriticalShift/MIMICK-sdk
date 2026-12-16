@@ -10,9 +10,11 @@ except ImportError:  # the openhtf extra is not installed
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "examples" / "hwi_v2"))
 
 if htf is not None:
-    from mimick import openhtf as mimick_htf, testing
-    from hwi_plug import FakeHwi
     import hwi_test
+    from hwi_plug import FakeHwi
+
+    from mimick import openhtf as mimick_htf
+    from mimick import testing
 
 PHASE_OUTCOMES = {"PASS": "pass", "FAIL": "fail", "SKIP": "skip", "ERROR": "error"}
 
@@ -49,17 +51,33 @@ class HwiExample(unittest.TestCase):
 
         plan = json.loads(self.records[0].body)
         keys = [n["key"] for n in plan["nodes"]]
-        self.assertEqual(keys, [
-            "HWI v2", "HWI v2/setup", "HWI v2/setup/power_on", "HWI v2/main", "HWI v2/main/identify",
-            "HWI v2/main/Rails", "HWI v2/main/Rails/vbat", "HWI v2/main/Rails/load_line", "HWI v2/main/flash",
-            "HWI v2/main/Rails and flash ok", "HWI v2/main/boot", "HWI v2/main/Slow boot",
-            "HWI v2/main/Slow boot/slow_boot_detail", "HWI v2/main/No login", "HWI v2/main/No login/recover_login",
-            "HWI v2/teardown", "HWI v2/teardown/power_off",
-        ])
+        self.assertEqual(
+            keys,
+            [
+                "HWI v2",
+                "HWI v2/setup",
+                "HWI v2/setup/power_on",
+                "HWI v2/main",
+                "HWI v2/main/identify",
+                "HWI v2/main/Rails",
+                "HWI v2/main/Rails/vbat",
+                "HWI v2/main/Rails/load_line",
+                "HWI v2/main/flash",
+                "HWI v2/main/Rails and flash ok",
+                "HWI v2/main/boot",
+                "HWI v2/main/Slow boot",
+                "HWI v2/main/Slow boot/slow_boot_detail",
+                "HWI v2/main/No login",
+                "HWI v2/main/No login/recover_login",
+                "HWI v2/teardown",
+                "HWI v2/teardown/power_off",
+            ],
+        )
         vbat = next(n for n in plan["nodes"] if n["key"] == "HWI v2/main/Rails/vbat")
-        self.assertEqual(vbat["observations"][0],
-                         {"name": "vbat", "unit": "V", "lower": 3.6, "upper": 4.3,
-                          "marginal_lower": 3.7, "marginal_upper": 4.2})
+        self.assertEqual(
+            vbat["observations"][0],
+            {"name": "vbat", "unit": "V", "lower": 3.6, "upper": 4.3, "marginal_lower": 3.7, "marginal_upper": 4.2},
+        )
 
     def test_phase_outcomes_match_openhtf(self):
         reported = []
@@ -78,16 +96,21 @@ class HwiExample(unittest.TestCase):
 
     def test_containers_nest_and_pass_outcomes_through(self):
         starts = {a["mimick.task.node"]: a for a in self.named("mimick.task.start")}
-        self.assertEqual(starts["HWI v2/main/Rails/vbat"]["mimick.task.parent"],
-                         starts["HWI v2/main/Rails"]["mimick.task.id"])
+        self.assertEqual(
+            starts["HWI v2/main/Rails/vbat"]["mimick.task.parent"], starts["HWI v2/main/Rails"]["mimick.task.id"]
+        )
         self.assertEqual(starts["HWI v2/main"]["mimick.task.parent"], starts["HWI v2"]["mimick.task.id"])
         subtest = next(s for s in self.record.subtests if s.name == "Rails")
-        self.assertEqual(self.stops_of("HWI v2/main/Rails")[0]["mimick.task.result"],
-                         {"PASS": "pass", "FAIL": "fail", "STOP": "aborted"}[subtest.outcome.name])
+        self.assertEqual(
+            self.stops_of("HWI v2/main/Rails")[0]["mimick.task.result"],
+            {"PASS": "pass", "FAIL": "fail", "STOP": "aborted"}[subtest.outcome.name],
+        )
         self.assertEqual(self.stops_of("HWI v2/main")[0]["mimick.task.result"], "none")
 
     def test_branches_taken_and_not(self):
-        self.assertIn("HWI v2/main/Slow boot/slow_boot_detail", {a["mimick.task.node"] for a in self.named("mimick.task.start")})
+        self.assertIn(
+            "HWI v2/main/Slow boot/slow_boot_detail", {a["mimick.task.node"] for a in self.named("mimick.task.start")}
+        )
         self.assertNotIn("HWI v2/main/No login", {a["mimick.task.node"] for a in self.named("mimick.task.start")})
 
     def test_checkpoint_continues(self):
@@ -108,16 +131,18 @@ class HwiExample(unittest.TestCase):
         self.assertEqual(coded[0].attrs["mimick.task.id"], boot["mimick.task.id"])
         stored = next(f for f in self.bench.files.values() if f.name == "console.log")
         self.assertIn(b"hwi login:", stored.data)
-        flash_ids = {a["mimick.task.id"] for a in self.named("mimick.task.start")
-                     if a["mimick.task.node"] == "HWI v2/main/flash"}
+        flash_ids = {
+            a["mimick.task.id"] for a in self.named("mimick.task.start") if a["mimick.task.node"] == "HWI v2/main/flash"
+        }
         logs = [r for r in self.records if r.body == "flash failed, retrying"]
         self.assertEqual(len(logs), 1)
         self.assertIn(logs[0].attrs["mimick.task.id"], flash_ids)
 
     def test_the_run_ends_as_openhtf_decided(self):
         run_stop = [a for a in self.named("mimick.task.stop") if "mimick.task.id" not in a][-1]
-        expected = {"PASS": "pass", "FAIL": "fail", "ERROR": "error", "TIMEOUT": "error",
-                    "ABORTED": "aborted"}[self.record.outcome.name]
+        expected = {"PASS": "pass", "FAIL": "fail", "ERROR": "error", "TIMEOUT": "error", "ABORTED": "aborted"}[
+            self.record.outcome.name
+        ]
         self.assertEqual(run_stop["mimick.task.result"], expected)
         self.assertEqual(self.record.dut_id, "unit-42")
 
@@ -141,14 +166,21 @@ class OpenHTFMonitors(unittest.TestCase):
             test.add_output_callbacks(records.append)
             mimick_htf.execute(test, environ=bench.environ)
             phase = records[0].phases[0]
-            samples = [r.attrs for r in bench.collector.records if r.event_name == "mimick.task.observe"
-                       and r.attrs["mimick.observation.name"] == "current_ma"]
+            samples = [
+                r.attrs
+                for r in bench.collector.records
+                if r.event_name == "mimick.task.observe" and r.attrs["mimick.observation.name"] == "current_ma"
+            ]
             self.assertGreaterEqual(len(samples), 3)
             self.assertEqual(len(samples), len(phase.measurements["current_ma"].measured_value.value))
-            self.assertTrue(all(len([k for k in a if k.startswith("mimick.observation.coords.")]) == 1
-                                for a in samples))
-            stop = [r.attrs for r in bench.collector.records if r.event_name == "mimick.task.stop"
-                    and r.attrs.get("mimick.task.name") == "soak"][0]
+            self.assertTrue(
+                all(len([k for k in a if k.startswith("mimick.observation.coords.")]) == 1 for a in samples)
+            )
+            stop = next(
+                r.attrs
+                for r in bench.collector.records
+                if r.event_name == "mimick.task.stop" and r.attrs.get("mimick.task.name") == "soak"
+            )
             self.assertEqual(stop["mimick.task.result"], PHASE_OUTCOMES[phase.outcome.name])
 
 
@@ -169,8 +201,9 @@ class PlanCheck(unittest.TestCase):
         def phase(test):
             pass
 
-        test = htf.Test(phase, htf.PhaseFailureCheckpoint.all_previous("ok"), phase,
-                        htf.PhaseFailureCheckpoint.all_previous("ok"))
+        test = htf.Test(
+            phase, htf.PhaseFailureCheckpoint.all_previous("ok"), phase, htf.PhaseFailureCheckpoint.all_previous("ok")
+        )
         with self.assertRaisesRegex(mimick_htf.PlanError, "named 'ok'"):
             mimick_htf.walk(test)
 

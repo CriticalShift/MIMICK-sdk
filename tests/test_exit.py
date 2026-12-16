@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 import textwrap
@@ -19,8 +20,12 @@ SCRIPT = textwrap.dedent("""
 class FlushAtExit(unittest.TestCase):
     def test_queued_events_reach_the_collector_when_the_process_ends(self):
         with testing.FakeBench() as bench:
-            subprocess.run([sys.executable, "-c", SCRIPT], env={**bench.environ, "PYTHONPATH": ":".join(sys.path)},
-                           check=True, timeout=60)
+            subprocess.run(
+                [sys.executable, "-c", SCRIPT],
+                env={**os.environ, **bench.environ, "PYTHONPATH": ":".join(sys.path)},
+                check=True,
+                timeout=60,
+            )
             self.assertEqual(len(bench.collector.records), 52)
 
 

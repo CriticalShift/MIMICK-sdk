@@ -10,15 +10,17 @@ of a customer's test, runs with no Station.
 
 from __future__ import annotations
 
+import hashlib
 import http.server
 import threading
+from collections.abc import Iterator
 from concurrent import futures
 from dataclasses import dataclass, field
 
 import grpc
 from opentelemetry.proto.collector.logs.v1 import logs_service_pb2
 
-from mimick import env as _env
+from mimick import _env
 from mimick.appliance.v1 import (
     common_pb2,
     gpio_pb2,
@@ -43,13 +45,13 @@ class Record:
 class FakeCollector:
     """An OTLP/HTTP logs receiver on a free loopback port."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.records: list[Record] = []
         self._lock = threading.Lock()
         collector = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
-            def do_POST(self):
+            def do_POST(self) -> None:
                 body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
                 req = logs_service_pb2.ExportLogsServiceRequest()
                 req.ParseFromString(body)
@@ -57,15 +59,20 @@ class FakeCollector:
                     for rl in req.resource_logs:
                         for sl in rl.scope_logs:
                             for lr in sl.log_records:
-                                collector.records.append(Record(
-                                    lr.event_name, lr.body.string_value, lr.severity_text,
-                                    {kv.key: kv.value.string_value for kv in lr.attributes}))
+                                collector.records.append(
+                                    Record(
+                                        lr.event_name,
+                                        lr.body.string_value,
+                                        lr.severity_text,
+                                        {kv.key: kv.value.string_value for kv in lr.attributes},
+                                    )
+                                )
                 self.send_response(200)
                 self.send_header("Content-Type", "application/x-protobuf")
                 self.end_headers()
                 self.wfile.write(logs_service_pb2.ExportLogsServiceResponse().SerializeToString())
 
-            def log_message(self, *args):
+            def log_message(self, *args: object) -> None:
                 pass
 
         self._server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -77,7 +84,7 @@ class FakeCollector:
         with self._lock:
             return [r for r in self.records if r.event_name == event_name]
 
-    def close(self):
+    def close(self) -> None:
         self._server.shutdown()
         self._server.server_close()
 
@@ -97,10 +104,12 @@ class GpioCall:
 
 
 class _RunReport(run_report_pb2_grpc.RunReportServiceServicer):
-    def __init__(self, bench: FakeBench):
+    def __init__(self, bench: FakeBench) -> None:
         self.bench = bench
 
-    def UploadFile(self, request_iterator, context):
+    def UploadFile(
+        self, request_iterator: Iterator[run_report_pb2.FileChunk], context: grpc.ServicerContext
+    ) -> run_report_pb2.UploadFileResponse:
         md = dict(context.invocation_metadata())
         if md.get("x-mimick-run-token") != self.bench.run_token:
             context.abort(grpc.StatusCode.PERMISSION_DENIED, "the call needs the current run's MIMICK_RUN_TOKEN")
@@ -110,14 +119,14 @@ class _RunReport(run_report_pb2_grpc.RunReportServiceServicer):
                 name, media_type = chunk.name, chunk.media_type
             data += chunk.data
         file_id = f"00000000-0000-4000-8000-{len(self.bench.files) + 1:012d}"
-        self.bench.files[file_id] = StoredFile(name, media_type, data, md.get("x-mimick-task-id", ""))
-        import hashlib
+        self.bench.files[file_id] = StoredFile(name, media_type, data, str(md.get("x-mimick-task-id", "")))
+        return run_report_pb2.UploadFileResponse(
+            file_id=file_id, size=len(data), sha256=hashlib.sha256(data).hexdigest()
+        )
 
-        return run_report_pb2.UploadFileResponse(file_id=file_id, size=len(data),
-                                                 sha256=hashlib.sha256(data).hexdigest())
-
-
-    def StartMonitor(self, request, context):
+    def StartMonitor(
+        self, request: run_report_pb2.StartMonitorRequest, context: grpc.ServicerContext
+    ) -> run_report_pb2.Monitor:
         md = dict(context.invocation_metadata())
         if md.get("x-mimick-run-token") != self.bench.run_token:
             context.abort(grpc.StatusCode.PERMISSION_DENIED, "the call needs the current run's MIMICK_RUN_TOKEN")
@@ -125,38 +134,51 @@ class _RunReport(run_report_pb2_grpc.RunReportServiceServicer):
         self.bench.monitors[monitor_id] = request
         return run_report_pb2.Monitor(id=monitor_id)
 
-    def StopMonitor(self, request, context):
+    def StopMonitor(
+        self, request: run_report_pb2.StopMonitorRequest, context: grpc.ServicerContext
+    ) -> run_report_pb2.MonitorSeries:
         if request.id not in self.bench.monitors:
             context.abort(grpc.StatusCode.NOT_FOUND, "no such monitor")
         self.bench.stopped.append(request.id)
-        samples = [run_report_pb2.MonitorSample(at=common_pb2.Timestamp(seconds=1700000000 + i), value=v)
-                   for i, v in enumerate(self.bench.monitor_values)]
+        samples = [
+            run_report_pb2.MonitorSample(at=common_pb2.Timestamp(seconds=1700000000 + i), value=v)
+            for i, v in enumerate(self.bench.monitor_values)
+        ]
         values = self.bench.monitor_values
         return run_report_pb2.MonitorSeries(
-            count=len(values), first=samples[0].at if samples else None, last=samples[-1].at if samples else None,
-            min=min(values) if values else 0, max=max(values) if values else 0,
-            verdict=self.bench.monitor_verdict, samples=samples)
+            count=len(values),
+            first=samples[0].at if samples else None,
+            last=samples[-1].at if samples else None,
+            min=min(values) if values else 0,
+            max=max(values) if values else 0,
+            verdict=self.bench.monitor_verdict,
+            samples=samples,
+        )
 
 
 class _Gpio(gpio_pb2_grpc.GpioServiceServicer):
-    def __init__(self, bench: FakeBench):
+    def __init__(self, bench: FakeBench) -> None:
         self.bench = bench
 
-    def ReadPin(self, request, context):
+    def ReadPin(
+        self, request: gpio_pb2.GpioReadPinRequest, context: grpc.ServicerContext
+    ) -> gpio_pb2.GpioReadPinResponse:
         md = dict(context.invocation_metadata())
-        self.bench.gpio_calls.append(GpioCall("ReadPin", md.get("x-mimick-task-id", "")))
+        self.bench.gpio_calls.append(GpioCall("ReadPin", str(md.get("x-mimick-task-id", ""))))
         return gpio_pb2.GpioReadPinResponse(level=self.bench.pin_levels.get(request.pin, gpio_pb2.PIN_LEVEL_LOW))
 
 
 class _Peripheral(peripheral_pb2_grpc.PeripheralServiceServicer):
-    def __init__(self, bench: FakeBench):
+    def __init__(self, bench: FakeBench) -> None:
         self.bench = bench
 
-    def Open(self, request, context):
+    def Open(self, request: peripheral_pb2.OpenRequest, context: grpc.ServicerContext) -> peripheral_pb2.OpenResponse:
         self.bench.opened.append(request.location)
         return peripheral_pb2.OpenResponse(handle=common_pb2.PeripheralHandle(id=f"handle-{len(self.bench.opened)}"))
 
-    def Close(self, request, context):
+    def Close(
+        self, request: peripheral_pb2.CloseRequest, context: grpc.ServicerContext
+    ) -> peripheral_pb2.CloseResponse:
         return peripheral_pb2.CloseResponse()
 
 
@@ -176,8 +198,8 @@ class FakeBench:
     unit: dict[str, str] = field(default_factory=dict)
     files: dict[str, StoredFile] = field(default_factory=dict)
     gpio_calls: list[GpioCall] = field(default_factory=list)
-    pin_levels: dict[int, int] = field(default_factory=dict)
-    monitors: dict = field(default_factory=dict)
+    pin_levels: dict[int, gpio_pb2.PinLevel] = field(default_factory=dict)
+    monitors: dict[str, run_report_pb2.StartMonitorRequest] = field(default_factory=dict)
     stopped: list[str] = field(default_factory=list)
     monitor_values: list[float] = field(default_factory=lambda: [1.0, 2.0, 3.0])
     monitor_verdict: str = "pass"
@@ -203,7 +225,7 @@ class FakeBench:
         _env.reset()
         return self
 
-    def __exit__(self, *exc) -> None:
+    def __exit__(self, *exc: object) -> None:
         _env.reset()
         self._server.stop(None)
         self.collector.close()

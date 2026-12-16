@@ -9,8 +9,7 @@ require it.
 from __future__ import annotations
 
 import contextvars
-from collections.abc import Iterator
-from contextlib import contextmanager
+from typing import Any
 
 import grpc
 
@@ -35,20 +34,11 @@ def set_fallback(node_run_id: str) -> None:
     _fallback = node_run_id
 
 
-@contextmanager
-def within(node_run_id: str) -> Iterator[None]:
-    token = _current.set(node_run_id)
-    try:
-        yield
-    finally:
-        _current.reset(token)
-
-
 class _Details(grpc.ClientCallDetails):
-    def __init__(self, base: grpc.ClientCallDetails, metadata: list[tuple[str, str]]):
+    def __init__(self, base: grpc.ClientCallDetails, metadata: list[tuple[str, str | bytes]]) -> None:
         self.method = base.method
         self.timeout = base.timeout
-        self.metadata = metadata
+        self.metadata = tuple(metadata)
         self.credentials = base.credentials
         self.wait_for_ready = base.wait_for_ready
         self.compression = base.compression
@@ -60,27 +50,25 @@ class Interceptor(
     grpc.StreamUnaryClientInterceptor,
     grpc.StreamStreamClientInterceptor,
 ):
-    def __init__(self, run_token: str = ""):
+    def __init__(self, run_token: str = "") -> None:
         self._run_token = run_token
 
     def _details(self, details: grpc.ClientCallDetails) -> grpc.ClientCallDetails:
-        metadata = [
-            (k, v) for k, v in (details.metadata or []) if k not in (TASK_ID_KEY, RUN_TOKEN_KEY)
-        ]
+        metadata = [(k, v) for k, v in (details.metadata or []) if k not in (TASK_ID_KEY, RUN_TOKEN_KEY)]
         if node_run := current():
             metadata.append((TASK_ID_KEY, node_run))
         if self._run_token:
             metadata.append((RUN_TOKEN_KEY, self._run_token))
         return _Details(details, metadata)
 
-    def intercept_unary_unary(self, continuation, details, request):
+    def intercept_unary_unary(self, continuation: Any, details: grpc.ClientCallDetails, request: Any) -> Any:
         return continuation(self._details(details), request)
 
-    def intercept_unary_stream(self, continuation, details, request):
+    def intercept_unary_stream(self, continuation: Any, details: grpc.ClientCallDetails, request: Any) -> Any:
         return continuation(self._details(details), request)
 
-    def intercept_stream_unary(self, continuation, details, request_iterator):
+    def intercept_stream_unary(self, continuation: Any, details: grpc.ClientCallDetails, request_iterator: Any) -> Any:
         return continuation(self._details(details), request_iterator)
 
-    def intercept_stream_stream(self, continuation, details, request_iterator):
+    def intercept_stream_stream(self, continuation: Any, details: grpc.ClientCallDetails, request_iterator: Any) -> Any:
         return continuation(self._details(details), request_iterator)

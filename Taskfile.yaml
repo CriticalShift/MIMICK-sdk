@@ -1,0 +1,29 @@
+version: "3"
+
+# Run these inside `nix develop`.
+tasks:
+  fmt:
+    desc: "Format the code and apply safe lint fixes"
+    cmds:
+      - ruff check --fix --exit-zero .
+      - ruff format .
+      - nixfmt flake.nix
+
+  lint:
+    desc: "Check formatting, lint rules and types"
+    cmds:
+      - ruff check .
+      - ruff format --check .
+      - nixfmt --check flake.nix
+      - mypy
+
+  test:
+    desc: "Run the tests"
+    cmds:
+      - python -m unittest discover -s tests
+
+  ci:
+    desc: "Every check, as CI runs them"
+    cmds:
+      - task: lint
+      - task: test

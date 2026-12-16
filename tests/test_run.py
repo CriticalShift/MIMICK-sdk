@@ -8,10 +8,19 @@ from mimick.appliance.v1 import gpio_pb2
 
 PLAN = run.plan(
     run.node("flash", kind="phase", name="Flash"),
-    run.node("power", kind="group", name="Power rails", children=[
-        run.node("vbat", kind="phase", name="VBAT", observations=[
-            run.measure("vbat", unit="V", lower=3.6, upper=4.3, marginal=(3.7, 4.2))]),
-    ]),
+    run.node(
+        "power",
+        kind="group",
+        name="Power rails",
+        children=[
+            run.node(
+                "vbat",
+                kind="phase",
+                name="VBAT",
+                observations=[run.measure("vbat", unit="V", lower=3.6, upper=4.3, marginal=(3.7, 4.2))],
+            ),
+        ],
+    ),
 )
 
 
@@ -67,7 +76,9 @@ class RunModel(unittest.TestCase):
             with r.step("power"):
                 with r.step("vbat") as s:
                     s.observe("vbat", 4.25)
-        stops = {a["mimick.task.name"]: a for a in attrs_of(self.records(), "mimick.task.stop") if "mimick.task.name" in a}
+        stops = {
+            a["mimick.task.name"]: a for a in attrs_of(self.records(), "mimick.task.stop") if "mimick.task.name" in a
+        }
         self.assertEqual(stops["Power rails"]["mimick.task.marginal"], "true")
         self.assertEqual(stops["Power rails"]["mimick.task.result"], "pass")
 
@@ -149,13 +160,15 @@ class RunModel(unittest.TestCase):
         attach = attrs_of(self.records(), "mimick.task.attach")[0]
         self.assertEqual(attach["mimick.file.id"], file_id)
         self.assertEqual(attach["mimick.task.id"], s.id)
-        self.assertEqual(attach["mimick.file.media_type"], "text/plain; charset=utf-8")
+        # The charset is there only when the OS has no type for .log.
+        self.assertRegex(attach["mimick.file.media_type"], r"^text/plain(; charset=utf-8)?$")
 
     def test_counts_never_repeat_across_threads(self):
         with self.start(None) as r:
             with r.step("soak") as s:
-                threads = [threading.Thread(target=lambda i=i: [s.log("tick", n=i) for _ in range(25)])
-                           for i in range(8)]
+                threads = [
+                    threading.Thread(target=lambda i=i: [s.log("tick", n=i) for _ in range(25)]) for i in range(8)
+                ]
                 for t in threads:
                     t.start()
                 for t in threads:

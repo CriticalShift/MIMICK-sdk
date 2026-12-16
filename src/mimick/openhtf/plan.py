@@ -9,6 +9,7 @@ to run.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
 
 import openhtf as htf
 from openhtf.core import phase_branches
@@ -48,14 +49,23 @@ def _key(parent: str, name: str) -> str:
     return f"{parent}/{name}" if parent else name
 
 
-def _children(w: Walked, nodes, parent: str, ancestors: list[str], out: list[mplan.Node], where: str) -> None:
+def _children(w: Walked, nodes: Any, parent: str, ancestors: list[str], out: list[mplan.Node], where: str) -> None:
     seen: dict[str, int] = {}
     for node in nodes:
         _node(w, node, parent, ancestors, out, where, seen)
 
 
-def _add(w: Walked, out: list[mplan.Node], seen: dict[str, int], parent: str, ancestors: list[str],
-         name: str, kind: str, unique: bool, where: str) -> mplan.Node:
+def _add(
+    w: Walked,
+    out: list[mplan.Node],
+    seen: dict[str, int],
+    parent: str,
+    ancestors: list[str],
+    name: str,
+    kind: str,
+    unique: bool,
+    where: str,
+) -> mplan.Node:
     count = seen.get(name, 0) + 1
     seen[name] = count
     if count > 1 and unique:
@@ -68,23 +78,24 @@ def _add(w: Walked, out: list[mplan.Node], seen: dict[str, int], parent: str, an
     return node
 
 
-def _node(w: Walked, node, parent: str, ancestors: list[str], out: list[mplan.Node], where: str,
-          seen: dict[str, int]) -> None:
+def _node(
+    w: Walked, node: Any, parent: str, ancestors: list[str], out: list[mplan.Node], where: str, seen: dict[str, int]
+) -> None:
     # Subclasses before PhaseSequence, in the order OpenHTF's executor checks.
     if isinstance(node, htf.Subtest):
         n = _add(w, out, seen, parent, ancestors, node.name, "subtest", True, where)
         w.subtests[node.name] = n.key
-        _children(w, node.nodes, n.key, ancestors + [n.key], n.children, f"subtest {node.name!r}")
+        _children(w, node.nodes, n.key, [*ancestors, n.key], n.children, f"subtest {node.name!r}")
     elif isinstance(node, htf.BranchSequence):
         if not node.name:
             raise PlanError(f"a branch in {where} has no name: name every branch, as BranchSequence(..., name=...)")
         n = _add(w, out, seen, parent, ancestors, node.name, "branch", True, where)
         w.branches[node.name] = n.key
-        _children(w, node.nodes, n.key, ancestors + [n.key], n.children, f"branch {node.name!r}")
+        _children(w, node.nodes, n.key, [*ancestors, n.key], n.children, f"branch {node.name!r}")
     elif isinstance(node, htf.PhaseSequence):
         if node.name:
             n = _add(w, out, seen, parent, ancestors, node.name, "sequence", True, where)
-            _children(w, node.nodes, n.key, ancestors + [n.key], n.children, f"sequence {node.name!r}")
+            _children(w, node.nodes, n.key, [*ancestors, n.key], n.children, f"sequence {node.name!r}")
         else:
             # An unnamed sequence only groups its nodes: they belong to its parent.
             for child in node.nodes:
@@ -93,7 +104,7 @@ def _node(w: Walked, node, parent: str, ancestors: list[str], out: list[mplan.No
         sections = [("setup", node.setup), ("main", node.main), ("teardown", node.teardown)]
         if node.name:
             n = _add(w, out, seen, parent, ancestors, node.name, "group", True, where)
-            g_parent, g_ancestors, g_out = n.key, ancestors + [n.key], n.children
+            g_parent, g_ancestors, g_out = n.key, [*ancestors, n.key], n.children
             g_where = f"group {node.name!r}"
         else:
             g_parent, g_ancestors, g_out, g_where = parent, ancestors, out, where
@@ -102,7 +113,7 @@ def _node(w: Walked, node, parent: str, ancestors: list[str], out: list[mplan.No
             if seq is None:
                 continue
             s = _add(w, g_out, g_seen, g_parent, g_ancestors, section, "section", False, g_where)
-            _children(w, seq.nodes, s.key, g_ancestors + [s.key], s.children, f"{section} of {g_where}")
+            _children(w, seq.nodes, s.key, [*g_ancestors, s.key], s.children, f"{section} of {g_where}")
     elif isinstance(node, htf.PhaseDescriptor):
         n = _add(w, out, seen, parent, ancestors, node.name, "phase", False, where)
         w.phases[id(node)] = n.key
@@ -116,22 +127,24 @@ def _node(w: Walked, node, parent: str, ancestors: list[str], out: list[mplan.No
         raise PlanError(f"{where} holds a {type(node).__name__}, which the plan does not know")
 
 
-def _measure(m) -> mplan.Measure:
+def _measure(m: Any) -> mplan.Measure:
     unit = ""
     if m.units is not None:
         unit = m.units.suffix or m.units.name or ""
-    lower = upper = mlower = mupper = None
+    lower = upper = marginal_lower = marginal_upper = None
     for v in m.validators:
         if isinstance(v, htf_validators.RangeValidatorBase):
             # The raw limits: the public properties cast an unset one through the
             # validator's type and can raise.
-            lower, upper = getattr(v, "_minimum", None), getattr(v, "_maximum", None)
-            mlower, mupper = getattr(v, "_marginal_minimum", None), getattr(v, "_marginal_maximum", None)
+            lower = _limit(v, "_minimum")
+            upper = _limit(v, "_maximum")
+            marginal_lower = _limit(v, "_marginal_minimum")
+            marginal_upper = _limit(v, "_marginal_maximum")
             break
-    marginal = (mlower, mupper) if (mlower is not None or mupper is not None) else None
-    return mplan.Measure(
-        m.name, unit,
-        float(lower) if lower is not None else None,
-        float(upper) if upper is not None else None,
-        tuple(float(x) if x is not None else None for x in marginal) if marginal else None,
-    )
+    has_marginal = marginal_lower is not None or marginal_upper is not None
+    return mplan.Measure(m.name, unit, lower, upper, (marginal_lower, marginal_upper) if has_marginal else None)
+
+
+def _limit(validator: Any, name: str) -> float | None:
+    limit = getattr(validator, name, None)
+    return float(limit) if limit is not None else None

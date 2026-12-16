@@ -20,26 +20,22 @@ import urllib.parse
 import urllib.request
 import uuid
 from dataclasses import dataclass, field
+from typing import Protocol
 
 from opentelemetry.proto.collector.logs.v1 import logs_service_pb2
 from opentelemetry.proto.common.v1 import common_pb2
 from opentelemetry.proto.logs.v1 import logs_pb2
 from opentelemetry.proto.resource.v1 import resource_pb2
 
-# The names in this module are the run event vocabulary, a contract with the
-# Cloud defined in MIMICK-Cloud's common/pkg/otelattrs.
+from mimick import _attrs
+from mimick._types import Level
+
+# The scope and service the Cloud expects run events under, whoever writes them.
 SCOPE = "mimickd/task"
 SERVICE_NAME = "mimickd"
 SYSTEM_ACTOR_ID = "0de1f857-d141-566d-93ce-f07e8bb30720"
 
-PLAN = "mimick.task.plan"
-START = "mimick.task.start"
-STOP = "mimick.task.stop"
-MESSAGE = "mimick.task.message"
-OBSERVE = "mimick.task.observe"
-ATTACH = "mimick.task.attach"
-
-SEVERITY = {
+SEVERITY: dict[Level, tuple[logs_pb2.SeverityNumber.ValueType, str]] = {
     "debug": (logs_pb2.SEVERITY_NUMBER_DEBUG, "DEBUG"),
     "info": (logs_pb2.SEVERITY_NUMBER_INFO, "INFO"),
     "warn": (logs_pb2.SEVERITY_NUMBER_WARN, "WARN"),
@@ -56,7 +52,7 @@ _POST_TIMEOUT = 10.0
 class Event:
     name: str
     body: str
-    level: str = "info"
+    level: Level = "info"
     task_id: str = ""
     attrs: dict[str, str] = field(default_factory=dict)
     # The user's key/value data, stored under mimick.task.data.<key>.
@@ -64,10 +60,18 @@ class Event:
     time_ns: int = 0
 
 
+class Sink(Protocol):
+    """Where an emitter's events go."""
+
+    def put(self, e: Event, session_id: str) -> None: ...
+
+    def flush(self, timeout: float) -> None: ...
+
+
 class Emitter:
     """Numbers and sends one run's events from this process."""
 
-    def __init__(self, collector: str, run_id: str = "", session_id: str = "", sink=None):
+    def __init__(self, collector: str, run_id: str = "", session_id: str = "", sink: Sink | None = None) -> None:
         self.run_id = run_id
         self.session_id = session_id
         self.emitter_id = str(uuid.uuid4())
@@ -79,11 +83,11 @@ class Emitter:
         with self._lock:
             for e in events:
                 self._count += 1
-                e.attrs["mimick.event.id"] = str(uuid.uuid4())
-                e.attrs["mimick.emitter.id"] = self.emitter_id
-                e.attrs["mimick.event.count"] = str(self._count)
+                e.attrs[_attrs.EVENT_ID] = str(uuid.uuid4())
+                e.attrs[_attrs.EMITTER_ID] = self.emitter_id
+                e.attrs[_attrs.EVENT_COUNT] = str(self._count)
                 if self.run_id:
-                    e.attrs["mimick.run.id"] = self.run_id
+                    e.attrs[_attrs.RUN_ID] = self.run_id
                 e.time_ns = e.time_ns or time.time_ns()
                 self._sink.put(e, self.session_id)
 
@@ -91,7 +95,7 @@ class Emitter:
         """Sends a monitor sample. Samples are not numbered: they stay in the
         log store, and the run's own records are what the count accounts for."""
         if self.run_id:
-            e.attrs["mimick.run.id"] = self.run_id
+            e.attrs[_attrs.RUN_ID] = self.run_id
         e.time_ns = e.time_ns or time.time_ns()
         self._sink.put(e, self.session_id)
 
@@ -99,7 +103,7 @@ class Emitter:
         self._sink.flush(timeout)
 
 
-def _sink_for(collector: str):
+def _sink_for(collector: str) -> Sink:
     if _reachable(collector):
         return _OTLPSink(collector)
     return _PrintSink()
@@ -120,12 +124,12 @@ def _reachable(endpoint: str) -> bool:
 class _PrintSink:
     def put(self, e: Event, session_id: str) -> None:
         line = e.body
-        if e.name == MESSAGE:
+        if e.name == _attrs.EVENT_TASK_MESSAGE:
             line = f"[{e.level}] {e.body}"
             if e.data:
                 line += " " + " ".join(f"{k}={v}" for k, v in sorted(e.data.items()))
-        elif e.name == PLAN:
-            line = "Declared plan " + e.attrs.get("mimick.plan.digest", "")
+        elif e.name == _attrs.EVENT_TASK_PLAN:
+            line = "Declared plan " + e.attrs.get(_attrs.PLAN_DIGEST, "")
         print(line, file=sys.stderr if e.level in ("warn", "error") else sys.stdout)
 
     def flush(self, timeout: float) -> None:
@@ -135,13 +139,13 @@ class _PrintSink:
 def record(e: Event, session_id: str) -> logs_pb2.LogRecord:
     """The OTLP log record of one event, as the Go CLI writes it."""
     number, text = SEVERITY.get(e.level, SEVERITY["info"])
-    attrs = {"mimick.user.id": SYSTEM_ACTOR_ID}
+    attrs = {_attrs.USER_ID: SYSTEM_ACTOR_ID}
     if session_id:
-        attrs["mimick.session.id"] = session_id
+        attrs[_attrs.SESSION_ID] = session_id
     if e.task_id:
-        attrs["mimick.task.id"] = e.task_id
+        attrs[_attrs.TASK_ID] = e.task_id
     attrs.update({k: v for k, v in e.attrs.items() if v != ""})
-    attrs.update({"mimick.task.data." + k: v for k, v in e.data.items()})
+    attrs.update({_attrs.TASK_DATA_PREFIX + k: v for k, v in e.data.items()})
     return logs_pb2.LogRecord(
         time_unix_nano=e.time_ns,
         observed_time_unix_nano=e.time_ns,
@@ -162,7 +166,7 @@ class _OTLPSink:
     identity are left off the resource: the collector stamps its own.
     """
 
-    def __init__(self, collector: str):
+    def __init__(self, collector: str) -> None:
         self._url = collector.rstrip("/").removesuffix("/v1/logs") + "/v1/logs"
         self._pending: list[logs_pb2.LogRecord] = []
         self._cond = threading.Condition()

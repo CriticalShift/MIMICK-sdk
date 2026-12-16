@@ -78,6 +78,31 @@ names, such as `HWI v2/main/flash`, so it stays the same from run to run: name
 every branch and checkpoint. `examples/hwi_v2` is a complete runbook for the
 HWI v2 board, and runs off the bench with `python hwi_test.py --fake`.
 
+## Report another test framework
+
+An adapter for a framework such as pytest uses the same `run` module.
+`mimick.openhtf` is built this way, on public names only. Names that start with
+an underscore can change in any release.
+
+```python
+with run.start(plan) as r:
+    step = r.step("boot", name="Boot", kind="phase").begin()
+    r.set_current_step(step)      # for threads the framework starts
+    ...                           # the framework runs the test
+    r.set_current_step(None)
+    step.attach_bytes("console.log", console)
+    step.end(run.FAIL, "No login prompt")
+```
+
+- `step.begin()` and `step.end(outcome, reason)` open and close a step from any
+  thread. `end` records the framework's outcome as is: a failed observation or
+  child does not change it.
+- `r.set_current_step(step)` names the step that `r.log` and peripheral calls
+  are recorded under on threads that entered no step with `with`. It applies to
+  the whole process, so it suits one running step at a time.
+- `r.end(outcome, reason)` records the framework's outcome for the run.
+- `r.in_runbook` is false off the bench, where files cannot be attached.
+
 ## Drive peripherals
 
 ```python
@@ -111,7 +136,12 @@ The generated code under `src/mimick/appliance` and the plan test vectors under
 `tests/testdata` come from MIMICK-Cloud: run `task --dir common sdk:sync` there.
 Do not edit them here.
 
+`nix develop` gives a shell with Python, Ruff, mypy and the SDK installed in
+`.venv`. In it:
+
 ```bash
-pip install -e .
-python -m unittest discover -s tests
+task fmt    # format, and apply safe lint fixes
+task lint   # check formatting, lint rules and types
+task test   # run the tests
+task ci     # lint and test, as CI does
 ```
