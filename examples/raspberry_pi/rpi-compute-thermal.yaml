@@ -1,0 +1,61 @@
+# The Runbook manifest of compute_thermal_test.py. Install the tests and their
+# dependencies into dist first, then run or push it:
+#
+#   python3.13 -m pip install --upgrade --no-compile --target dist .
+#   mimick runbook run rpi-compute-thermal.yaml      # a development run on a Station
+#   mimick runbook push rpi-compute-thermal.yaml
+name: Raspberry Pi 2 compute and thermal
+description: Sweeps the CPU clock, checks each core and the memory, then soaks the board and times its cooldown.
+labels: [openhtf, raspberry-pi, thermal]
+
+# dist holds compiled packages, so install it with this image's Python version.
+container:
+  image: python:3.13-slim
+
+# The Pi's login, stored with `mimick secrets set`.
+secrets: [RPI_USER, RPI_PASSWORD]
+
+requires:
+  rpi:
+    part: [RPI-2B-1.1]
+  console_adapter:
+    peripheral: ftdi-ft232h
+  lan_port:
+    peripheral: network-interface
+
+inputs:
+  RPI_CONSOLE:
+    name: Console UART
+    description: UART peripheral on the Pi's header console
+    type: string
+    default: rpi_console.uart0
+  RPI_LAN:
+    name: Ethernet port
+    description: Network peripheral the Pi is plugged into, in dhcp-server mode
+    type: string
+    default: rpi_lan.ethernet0
+  RPI_SOAK_SECONDS:
+    name: Soak time
+    description: Seconds at full load, at least 90
+    type: integer
+    default: 120
+  RPI_MEMORY_MB:
+    name: Memory to test
+    description: MiB of RAM the pattern test covers
+    type: integer
+    default: 256
+
+# Paths are relative to the repository root, which is where the command starts.
+files:
+  - examples/raspberry_pi/dist
+
+diagnoses:
+  UNDER_VOLTAGE:
+    description: The Pi's 5 V supply dropped below 4.63 V.
+    remedy: Use a 2.5 A supply and a short, thick USB cable.
+  THERMAL_LIMIT:
+    description: The SoC reached its temperature limit and slowed down.
+    remedy: Check the airflow and the heat sink.
+
+# exec makes Python the main process, so stopping the run signals the test.
+command: exec python examples/raspberry_pi/dist/compute_thermal_test.py

@@ -1,0 +1,62 @@
+# The Runbook manifest of network_storage_test.py. Install the tests and their
+# dependencies into dist first, then run or push it:
+#
+#   python3.13 -m pip install --upgrade --no-compile --target dist .
+#   mimick runbook run rpi-network-storage.yaml      # a development run on a Station
+#   mimick runbook push rpi-network-storage.yaml
+name: Raspberry Pi 2 network and storage
+description: Measures Ethernet latency and throughput, recovers from a dropped link, and checks the SD card's speed and data.
+labels: [openhtf, raspberry-pi, network]
+
+# dist holds compiled packages, so install it with this image's Python version.
+container:
+  image: python:3.13-slim
+
+# The Pi's login, stored with `mimick secrets set`.
+secrets: [RPI_USER, RPI_PASSWORD]
+
+requires:
+  rpi:
+    part: [RPI-2B-1.1]
+  console_adapter:
+    peripheral: ftdi-ft232h
+  lan_port:
+    peripheral: network-interface
+
+inputs:
+  RPI_CONSOLE:
+    name: Console UART
+    description: UART peripheral on the Pi's header console
+    type: string
+    default: rpi_console.uart0
+  RPI_LAN:
+    name: Ethernet port
+    description: Network peripheral the Pi is plugged into, in dhcp-server mode
+    type: string
+    default: rpi_lan.ethernet0
+  RPI_TRANSFER_MB:
+    name: Transfer size
+    description: MiB that each network throughput test moves
+    type: integer
+    default: 64
+
+# Paths are relative to the repository root, which is where the command starts.
+files:
+  - examples/raspberry_pi/dist
+
+diagnoses:
+  LINK_DEGRADED:
+    description: The Ethernet link came up below 100 Mbit/s full duplex.
+    remedy: Replace the cable, then read ethtool.txt on the Link detail step.
+  SLOW_CARD:
+    description: The SD card is slower than a Class 10 card should be.
+    remedy: Replace the card. Worn and counterfeit cards both slow down first.
+  UNDER_VOLTAGE:
+    description: The Pi's 5 V supply dropped below 4.63 V.
+    remedy: Use a 2.5 A supply and a short, thick USB cable.
+  THERMAL_LIMIT:
+    description: The SoC reached its temperature limit and slowed down.
+    remedy: Check the airflow and the heat sink.
+
+# exec makes Python the main process, so stopping the run signals the test.
+command: exec python examples/raspberry_pi/dist/network_storage_test.py

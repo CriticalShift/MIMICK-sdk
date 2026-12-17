@@ -1,0 +1,70 @@
+# The Runbook manifest of bring_up_test.py. Install the tests and their
+# dependencies into dist first, then run or push it:
+#
+#   python3.13 -m pip install --upgrade --no-compile --target dist .
+#   mimick runbook run rpi-bring-up.yaml      # a development run on a Station
+#   mimick runbook push rpi-bring-up.yaml
+name: Raspberry Pi 2 bring-up
+description: Identifies the board, checks its GPIO header for shorts, and times repeated boots over the serial console.
+labels: [openhtf, raspberry-pi, bring-up]
+
+# dist holds compiled packages, so install it with this image's Python version.
+container:
+  image: python:3.13-slim
+
+# The Pi's login, stored with `mimick secrets set`.
+secrets: [RPI_USER, RPI_PASSWORD]
+
+requires:
+  rpi:
+    part: [RPI-2B-1.1]
+  console_adapter:
+    peripheral: ftdi-ft232h
+  lan_port:
+    peripheral: network-interface
+
+inputs:
+  RPI_CONSOLE:
+    name: Console UART
+    description: UART peripheral on the Pi's header console
+    type: string
+    default: rpi_console.uart0
+  RPI_LAN:
+    name: Ethernet port
+    description: Network peripheral the Pi is plugged into, in dhcp-server mode
+    type: string
+    default: rpi_lan.ethernet0
+  RPI_BOOT_CYCLES:
+    name: Boot cycles
+    description: How many times to reboot the Pi
+    type: integer
+    default: 3
+  RPI_SLOW_BOOT_S:
+    name: Slow boot limit
+    description: Seconds to the login prompt after which the test collects the boot detail
+    type: integer
+    default: 60
+
+# Paths are relative to the repository root, which is where the command starts.
+files:
+  - examples/raspberry_pi/dist
+
+diagnoses:
+  WRONG_BOARD:
+    description: The board on the bench is not the Unit the Station holds.
+    remedy: Set the Station's Unit to this board, or connect the right board.
+  HEADER_FAULT:
+    description: A GPIO header pin did not follow its pull resistor.
+    remedy: Look for a solder bridge or a wire at the pins the measurement marks.
+  SLOW_BOOT:
+    description: The login prompt took longer than the Slow boot limit.
+    remedy: Read systemd-blame.txt and boot-plot.svg on the Slow boot detail step.
+  UNDER_VOLTAGE:
+    description: The Pi's 5 V supply dropped below 4.63 V.
+    remedy: Use a 2.5 A supply and a short, thick USB cable.
+  THERMAL_LIMIT:
+    description: The SoC reached its temperature limit and slowed down.
+    remedy: Check the airflow and the heat sink.
+
+# exec makes Python the main process, so stopping the run signals the test.
+command: exec python examples/raspberry_pi/dist/bring_up_test.py

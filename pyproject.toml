@@ -26,7 +26,8 @@ dependencies = [
 # pinned to the release it was written and tested against.
 openhtf = ["openhtf==1.6.3"]
 # Ruff comes from the flake, so flake.lock alone decides how code is formatted.
-dev = ["mypy>=1.19,<2", "types-grpcio", "types-protobuf"]
+# paramiko is for the tests of examples/raspberry_pi.
+dev = ["mypy>=1.19,<2", "paramiko>=4,<6", "types-grpcio", "types-protobuf"]
 
 [project.urls]
 Homepage = "https://mimick.cloud"

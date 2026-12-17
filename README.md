@@ -97,6 +97,10 @@ uv pip install --reinstall --target dist --python-version 3.13 \
     --python-platform x86_64-manylinux_2_28 .
 ```
 
+`examples/raspberry_pi` holds three larger tests that run on a Raspberry Pi 2:
+bring-up, compute and thermal, and network and storage. They share their plugs
+and one bundle. See [its README](examples/raspberry_pi/README.md).
+
 ## Report another test framework
 
 An adapter for a framework such as pytest uses the same `run` module.

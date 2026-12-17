@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "raspberry-pi-tests"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+  # A commit rather than a release: peripherals.handle() in v0.10.7 does not open
+  # the peripheral, so a Station refuses every call. Pin the next release instead.
+  "mimick-sdk[openhtf] @ https://github.com/CriticalShift/MIMICK-sdk/archive/57bc84213135f9f3385f19e0b275afbcaeb61257.tar.gz",
+  "paramiko>=4,<6",
+]
+
+[tool.setuptools]
+py-modules = [
+  "bring_up_test",
+  "compute_thermal_test",
+  "network_storage_test",
+  "rpi_agent",
+  "rpi_parse",
+  "rpi_phases",
+  "rpi_plugs",
+]

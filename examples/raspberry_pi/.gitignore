@@ -1,0 +1,7 @@
+# The installed tests and their dependencies, which the manifests bundle.
+/dist/
+
+# What pip leaves behind when it builds the tests.
+/build/
+/*.egg-info/
+__pycache__/
